@@ -1,0 +1,62 @@
+name: Render Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      handle:
+        description: "End-card handle"
+        required: true
+        default: "@yourhandle"
+      frames:
+        description: "Total frames (seconds x 30)"
+        required: true
+        default: "1740"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generate starter files
+        run: |
+          mkdir -p src
+          cp MyShort.tsx src/MyShort.tsx
+          cat <<'EOF' > package.json
+          {"name":"romcom-shorts","version":"1.0.0","private":true,"dependencies":{"@remotion/cli":"^4.0.0","react":"^18.3.1","react-dom":"^18.3.1","remotion":"^4.0.0"}}
+          EOF
+          cat <<'EOF' > src/index.ts
+          import {registerRoot} from 'remotion';
+          import {RemotionRoot} from './Root';
+          registerRoot(RemotionRoot);
+          EOF
+          cat <<EOF > src/Root.tsx
+          import React from 'react';
+          import {Composition} from 'remotion';
+          import {MyShort, MyShortProps} from './MyShort';
+          export const RemotionRoot: React.FC = () => (
+            <Composition
+              id="MyShort"
+              component={MyShort}
+              durationInFrames={${{ github.event.inputs.frames }}}
+              fps={30}
+              width={1080}
+              height={1920}
+              defaultProps={{ handle: '${{ github.event.inputs.handle }}' } satisfies MyShortProps}
+            />
+          );
+          EOF
+      - run: npm install
+      - name: Save inputs as props
+        env:
+          WORKFLOW_INPUT: ${{ toJson(github.event.inputs) }}
+        run: echo "$WORKFLOW_INPUT" > input-props.json
+      - name: Render MP4
+        run: npx remotion render MyShort out/short.mp4 --props="./input-props.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: short-mp4
+          path: out/short.mp4
+          archive: false
