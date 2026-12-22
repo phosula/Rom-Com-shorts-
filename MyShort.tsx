@@ -1,7 +1,17 @@
 import React from 'react';
-import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 
 export type MyShortProps = {handle: string};
+
+const AUDIO_CUES = [
+  {file: 'male.mp3', atFrame: 0, clipStartSec: 0, clipEndSec: 4.5, rate: 1.05},
+  {file: 'male.mp3', atFrame: 210, clipStartSec: 4.5, clipEndSec: 6.8, rate: 1.05},
+  {file: 'male.mp3', atFrame: 300, clipStartSec: 6.8, clipEndSec: 11.2, rate: 1.05},
+  {file: 'female.mp3', atFrame: 450, clipStartSec: 0, clipEndSec: 1.5, rate: 1.0},
+  {file: 'male.mp3', atFrame: 510, clipStartSec: 11.2, clipEndSec: 25.0, rate: 1.08},
+  {file: 'female.mp3', atFrame: 1140, clipStartSec: 1.5, clipEndSec: 3.4, rate: 1.0},
+  {file: 'male.mp3', atFrame: 1440, clipStartSec: 25.0, clipEndSec: 31.0, rate: 0.95},
+];
 
 const INK = '#1b1530';
 const Y = '#ffe14d';
@@ -30,8 +40,8 @@ const CAPS: Cap[] = [
   [545, 600, "I wasn't her crush. I was *FURNITURE*.", Y],
   [600, 660, 'So Monday, I waited at the *doors*.', CYAN],
   [660, 750, 'For *TWO* *WEEKS* I walked her to class,', Y],
-  [750, 825, 'read her the *board*,', CYAN],
-  [825, 900, 'and let her hold my *SLEEVE*.', PINK],
+  [750, 840, 'read her the *board*,', CYAN],
+  [840, 900, 'and let her hold my *SLEEVE*.', PINK],
   [900, 975, 'Then the new *glasses* came in.', CYAN],
   [975, 1050, 'She looked at me. *Properly*.', PINK],
   [1050, 1110, 'And then she took them *OFF*.', Y],
@@ -47,12 +57,12 @@ const Captions: React.FC = () => {
   if (!cap) return null;
   const [a, , text, color] = cap;
   return (
-    <div style={{position: 'absolute', top: 190, left: 70, right: 70, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 22px'}}>
+    <div style={{position: 'absolute', top: 190, left: 70, right: 70, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 8}}>
       {text.split(' ').map((w, i) => {
         const hot = w.includes('*');
-        const s = spring({frame: f - a - i * 2, fps, config: {damping: 12, stiffness: 190}});
+        const s = spring({frame: f - a - i * 2, fps, config: {damping: 14, stiffness: 190, overshootClamping: true}});
         return (
-          <span key={i} style={{fontFamily: FONT, fontWeight: 900, fontSize: hot ? 84 : 70, color: hot ? color : '#fff', WebkitTextStroke: `14px ${INK}`, paintOrder: 'stroke fill', transform: `scale(${s})`, display: 'inline-block'}}>
+          <span key={i} style={{fontFamily: FONT, fontWeight: 900, fontSize: hot ? 84 : 70, color: hot ? color : '#fff', WebkitTextStroke: `14px ${INK}`, paintOrder: 'stroke fill', transform: `scale(${0.6 + 0.4 * s})`, opacity: s, display: 'inline-block', lineHeight: 1.15}}>
             {w.replace(/\*/g, '')}
           </span>
         );
@@ -68,7 +78,7 @@ type CharProps = {
   who: 'me' | 'girl' | 'kevin';
   eyes?: Eyes; mouth?: 'flat' | 'smile' | 'open';
   blush?: boolean; sweat?: boolean; anger?: boolean; glasses?: boolean;
-  armL?: number; armR?: number;
+  armL?: number; armR?: number; walk?: number;
 };
 const LOOK = {
   me: {hair: '#2b2342', top: '#3b6fe0', leg: '#27304f'},
@@ -84,7 +94,7 @@ const Glasses: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) =>
   </g>
 );
 
-const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', mouth = 'flat', blush, sweat, anger, glasses, armL = 10, armR = -10}) => {
+const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', mouth = 'flat', blush, sweat, anger, glasses, armL = 10, armR = -10, walk}) => {
   const c = LOOK[who];
   const eye = (cx: number) => {
     if (eyes === 'squint') return <path d={`M${cx - 26} -505 h52`} stroke={INK} strokeWidth={12} />;
@@ -98,10 +108,11 @@ const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', 
       </g>
     );
   };
+  const lift = (side: number) => (walk === undefined ? 0 : Math.max(0, Math.sin(walk) * side) * 38);
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`} strokeLinejoin="round">
-      <rect x={-75} y={-185} width={62} height={185} fill={c.leg} stroke={INK} strokeWidth={9} />
-      <rect x={13} y={-185} width={62} height={185} fill={c.leg} stroke={INK} strokeWidth={9} />
+      <rect x={-75} y={-185} width={62} height={185 - lift(1)} fill={c.leg} stroke={INK} strokeWidth={9} />
+      <rect x={13} y={-185} width={62} height={185 - lift(-1)} fill={c.leg} stroke={INK} strokeWidth={9} />
       {who === 'girl' && <path d="M-100 -230 H100 L130 -130 H-130 Z" fill={c.leg} stroke={INK} strokeWidth={9} />}
       <rect x={-100} y={-395} width={200} height={215} rx={14} fill={c.top} stroke={INK} strokeWidth={9} />
       <rect x={100} y={-395} width={24} height={200} fill="rgba(0,0,0,.18)" />
@@ -180,14 +191,15 @@ const Hall: React.FC<{scroll?: number}> = ({scroll = 0}) => (
   </g>
 );
 
-const Books: React.FC<{t: number}> = ({t}) => (
+const Books: React.FC<{t: number; variant?: number; cx?: number}> = ({t, variant = 0, cx = 540}) => (
   <g>
     {Array.from({length: 8}).map((_, i) => {
       const p = Math.min(t, 26);
-      const vx = (seed(i) - 0.5) * 38;
-      const vy = -28 - seed(i + 9) * 24;
-      const bx = 540 + vx * p;
-      const by = Math.min(1470 + seed(i + 3) * 120, 1050 + vy * p + 1.9 * p * p);
+      const k = i + variant * 17;
+      const vx = (seed(k) - 0.5) * 38;
+      const vy = -28 - seed(k + 9) * 24;
+      const bx = cx + vx * p;
+      const by = Math.min(1470 + seed(k + 3) * 120, 1050 + vy * p + 1.9 * p * p);
       return <rect key={i} x={bx - 55} y={by - 38} width={110} height={76} fill={[RED, Y, CYAN, PINK][i % 4]} stroke={INK} strokeWidth={8} transform={`rotate(${p * (vx + 4)} ${bx} ${by})`} />;
     })}
   </g>
@@ -217,13 +229,22 @@ const Crash: React.FC = () => {
     const i = Math.floor((f - 120) / 30);
     const t = (f - 120) % 30;
     const hit = t >= 9;
+    const flip = i % 2 === 1;
+    const dir = flip ? -1 : 1;
+    const mx = (x: number) => (flip ? 1080 - x : x);
+    const amp = hit ? Math.max(0, 1 - (t - 9) / 12) * 26 : 0;
+    const dx = (seed(f) - 0.5) * 2 * amp;
+    const dy = (seed(f + 50) - 0.5) * 2 * amp;
+    const tilt = [3, -4, 4][i];
     return (
       <Stage>
-        <Hall scroll={i * 90} />
-        <Char who="me" x={hit ? 330 : 500} y={1500} rot={hit ? -68 : 0} eyes={hit ? 'closed' : 'wide'} mouth="open" />
-        <Char who="girl" x={hit ? 780 + (t - 9) * 16 : 1200 - t * 60} y={1500} rot={hit ? 8 : -12} eyes="squint" mouth="open" />
-        {hit && <Books t={t - 5} />}
-        <Sfx text="BAM!" x={540} y={820} at={129 + i * 30} dur={16} color={RED} />
+        <g transform={`translate(${540 + dx} ${960 + dy}) rotate(${tilt}) scale(1.18) translate(-540 -960)`}>
+          <Hall scroll={i * 90} />
+          <Char who="me" x={mx(hit ? 620 : 500)} y={1500} s={0.85} rot={hit ? -68 * dir : 0} eyes={hit ? 'closed' : 'wide'} mouth="open" />
+          <Char who="girl" x={mx(hit ? 780 + (t - 9) * 16 : 1200 - t * 60)} y={1500} rot={(hit ? 8 : -12) * dir} eyes="squint" mouth="open" />
+          {hit && <Books t={t - 5} variant={i + 1} cx={[470, 640, 520][i]} />}
+        </g>
+        <Sfx text="BAM!" x={[540, 390, 690][i]} y={820} at={129 + i * 30} dur={16} color={RED} />
         <rect x={360} y={560} width={360} height={120} rx={24} fill={INK} />
         <text x={540} y={646} textAnchor="middle" fontFamily={FONT} fontSize={72} fill={Y}>{['TUE', 'WED', 'THU'][i]}</text>
       </Stage>
@@ -294,7 +315,8 @@ const School: React.FC<{open?: number}> = ({open = 0}) => (
 
 const Guide: React.FC = () => {
   const f = useCurrentFrame();
-  const bob = Math.abs(Math.sin(f / 6)) * -18;
+  const step = ((f - 660) * Math.PI) / 10;
+  const bob = Math.abs(Math.sin(f < 660 ? f / 6 : step)) * (f < 660 ? -18 : -26);
   if (f < 660) {
     return (
       <Stage>
@@ -304,22 +326,23 @@ const Guide: React.FC = () => {
       </Stage>
     );
   }
-  const board = f >= 750 && f < 825;
+  const board = f >= 750 && f < 840;
+  const drop = interpolate(f, [738, 750, 840, 852], [0, 90, 90, 0], clamp);
   const day = Math.min(14, 1 + Math.floor(tw(f, 660, 890, 0, 14)));
   return (
     <Stage>
-      <Hall scroll={board ? 0 : (f - 660) * 9} />
+      <Hall scroll={(f - 660) * 11} />
       {board && (
         <g>
-          <rect x={130} y={620} width={820} height={420} fill="#2f6b4f" stroke="#8a5a2b" strokeWidth={26} />
-          <text x={540} y={780} textAnchor="middle" fontFamily={FONT} fontSize={70} fill="#fff">HOMEWORK:</text>
-          <text x={540} y={900} textAnchor="middle" fontFamily={FONT} fontSize={60} fill="#fff">page 42, all of it</text>
+          <rect x={130} y={480} width={820} height={420} fill="#2f6b4f" stroke="#8a5a2b" strokeWidth={26} />
+          <text x={540} y={640} textAnchor="middle" fontFamily={FONT} fontSize={70} fill="#fff">HOMEWORK:</text>
+          <text x={540} y={760} textAnchor="middle" fontFamily={FONT} fontSize={60} fill="#fff">page 42, all of it</text>
         </g>
       )}
-      <Char who="me" x={410} y={1540 + (board ? 0 : bob)} mouth={board ? 'open' : 'flat'} blush={f >= 825} armR={-45} />
-      <Char who="girl" x={725} y={1540 + (board ? 0 : bob)} eyes="squint" mouth="smile" armL={55} />
-      <rect x={340} y={520} width={400} height={90} rx={22} fill={INK} />
-      <text x={540} y={585} textAnchor="middle" fontFamily={FONT} fontSize={54} fill={Y}>DAY {day} / 14</text>
+      <Char who="me" x={410} y={1540 + drop + bob} walk={step} mouth={board ? 'open' : 'flat'} blush={f >= 825} armR={-45} />
+      <Char who="girl" x={725} y={1540 + drop + bob} walk={step + Math.PI} eyes="squint" mouth="smile" armL={55} />
+      <rect x={340} y={520 - drop * 1.36} width={400} height={66} rx={22} fill={INK} />
+      <text x={540} y={570 - drop * 1.36} textAnchor="middle" fontFamily={FONT} fontSize={54} fill={Y}>DAY {day} / 14</text>
     </Stage>
   );
 };
@@ -373,120 +396,4 @@ const Flares: React.FC = () => {
   return (
     <g style={{mixBlendMode: 'screen'}}>
       {Array.from({length: 22}).map((_, i) => (
-        <circle key={i} cx={seed(i) * 1080} cy={(((seed(i + 30) * 1920 - f * (1 + seed(i) * 3)) % 1920) + 1920) % 1920} r={12 + seed(i + 7) * 55} fill={i % 3 ? '#ffd27a' : '#ff9ac4'} opacity={0.28 + 0.2 * Math.sin(f / 9 + i)} />
-      ))}
-    </g>
-  );
-};
-
-const AnimeEye: React.FC<{x: number; open: number}> = ({x, open}) => (
-  <g transform={`translate(${x} 960) scale(1 ${Math.max(0.06, open)})`}>
-    <ellipse rx={220} ry={190} fill="#fff" />
-    <ellipse rx={145} ry={180} fill="#7b2d8e" />
-    <ellipse rx={80} ry={115} fill={INK} />
-    <circle cx={60} cy={-75} r={48} fill="#fff" />
-    <circle cx={-55} cy={80} r={22} fill="#fff" />
-    <g transform="translate(0 100) scale(0.17)"><Char who="me" x={0} y={300} eyes="wide" blush /></g>
-    <path d="M-250 -90 Q0 -280 250 -90 L285 -150" stroke={INK} strokeWidth={34} fill="none" />
-  </g>
-);
-
-const Couple: React.FC<{x: number; y: number; s: number; color?: string}> = ({x, y, s, color = '#2a0f3d'}) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`} fill={color}>
-    <circle cx={-80} cy={-430} r={85} />
-    <path d="M-170 0 L-140 -340 H-20 L10 0 Z" />
-    <circle cx={90} cy={-390} r={80} />
-    <path d="M25 -430 Q190 -510 190 -270 L135 -300 Z M0 0 L45 -310 H135 L200 0 Z" />
-    <path d="M-40 -260 L60 -220" stroke={color} strokeWidth={42} strokeLinecap="round" />
-  </g>
-);
-
-const Anime: React.FC = () => {
-  const f = useCurrentFrame();
-  const flash = f < 1215 ? tw(f, 1200, 1215, 1, 0) : f >= 1310 && f < 1325 ? tw(f, 1310, 1325, 1, 0) : f >= 1430 && f < 1445 ? tw(f, 1430, 1445, 1, 0) : 0;
-  let shot: React.ReactNode;
-  if (f < 1310) {
-    shot = (
-      <g>
-        <Rays a="#ff8a5c" b="#ffe08a" />
-        <g transform={`translate(540 980) rotate(-6) scale(${tw(f, 1200, 1310, 3.2, 4.1)})`}>
-          <Glasses x={0} y={0} />
-          {[-55, 55].map((x) => <path key={x} d={`M${x - 26} 14 L${x + 8} -30 M${x - 4} 22 L${x + 24} -12`} stroke="#fff" strokeWidth={6} opacity={0.9} />)}
-        </g>
-        <Speed />
-      </g>
-    );
-  } else if (f < 1430) {
-    const open = tw(f, 1320, 1350);
-    shot = (
-      <g>
-        <Rays a="#3a1766" b="#ff5fa2" />
-        <AnimeEye x={290} open={open} />
-        <AnimeEye x={790} open={open} />
-        <Speed />
-      </g>
-    );
-  } else {
-    const bench = f >= 1520;
-    shot = (
-      <g>
-        <Rays a={bench ? '#4a2470' : '#ff6f91'} b={bench ? '#ff9a6b' : '#ffd27a'} />
-        <circle cx={540} cy={1000} r={330} fill="#fff0c2" />
-        <rect y={1450} width={1080} height={470} fill="#2a0f3d" />
-        {bench ? (
-          <g>
-            <Couple x={190} y={1450} s={0.8} />
-            <Couple x={910} y={1450} s={0.8} />
-            <rect x={380} y={1390} width={320} height={35} fill="#2a0f3d" />
-            <Char who="me" x={540} y={1500} s={0.65} eyes="closed" sweat />
-          </g>
-        ) : (
-          <Couple x={540} y={1460} s={tw(f, 1430, 1520, 1.35, 1.55)} />
-        )}
-        {Array.from({length: 26}).map((_, i) => <ellipse key={i} cx={(seed(i) * 1300 + f * 5) % 1180 - 50} cy={(seed(i + 4) * 1900 + f * (4 + seed(i) * 4)) % 1920} rx={18} ry={9} fill="#ffc1da" />)}
-      </g>
-    );
-  }
-  return (
-    <Stage>
-      {shot}
-      <Flares />
-      <rect width={1080} height={1920} fill="#fff" opacity={flash} />
-    </Stage>
-  );
-};
-
-// ---------- end card ----------
-const EndCard: React.FC<MyShortProps> = ({handle}) => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const s = spring({frame: f - 1655, fps, config: {damping: 13}});
-  const typed = handle.slice(0, Math.floor(tw(f, 1665, 1705, 0, handle.length)));
-  const size = Math.min(58, 1050 / Math.max(handle.length, 1));
-  return (
-    <AbsoluteFill style={{backgroundColor: '#000'}}>
-      <Stage>
-        <g transform={`translate(540 960) scale(${s})`}>
-          <rect x={-450} y={-80} width={900} height={160} rx={80} fill="#fff" />
-          <circle cx={-355} cy={-8} r={33} fill="none" stroke={INK} strokeWidth={12} />
-          <path d="M-332 17 L-300 50" stroke={INK} strokeWidth={14} strokeLinecap="round" />
-          <text x={-265} y={size / 3} fontFamily={FONT} fontSize={size} fill={INK}>
-            {typed}
-            <tspan fill={PINK} opacity={Math.floor(f / 10) % 2}>|</tspan>
-          </text>
-        </g>
-      </Stage>
-    </AbsoluteFill>
-  );
-};
-
-export const MyShort: React.FC<MyShortProps> = ({handle}) => {
-  const f = useCurrentFrame();
-  if (f >= 1650) return <EndCard handle={handle} />;
-  return (
-    <AbsoluteFill style={{backgroundColor: INK, overflow: 'hidden'}}>
-      {f < 300 ? <Crash /> : f < 600 ? <Confront /> : f < 900 ? <Guide /> : f < 1200 ? <NewGlasses /> : <Anime />}
-      <Captions />
-    </AbsoluteFill>
-  );
-};
+        <circle key={i} cx={seed(i) * 1080} cy={(((seed(i + 30) * 1920 - f * (1 + seed(i) * 3)) % 1920
