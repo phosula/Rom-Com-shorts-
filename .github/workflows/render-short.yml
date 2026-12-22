@@ -6,7 +6,7 @@ on:
       handle:
         description: "End-card handle"
         required: true
-        default: "@yourhandle"
+        default: "@phosula"
       frames:
         description: "Total frames (seconds x 30)"
         required: true
@@ -22,8 +22,9 @@ jobs:
           node-version: "22"
       - name: Generate starter files
         run: |
-          mkdir -p src
+          mkdir -p src public
           cp MyShort.tsx src/MyShort.tsx
+          cp -f *.mp3 public/ 2>/dev/null || true
           cat <<'EOF' > package.json
           {"name":"romcom-shorts","version":"1.0.0","private":true,"dependencies":{"@remotion/cli":"^4.0.0","react":"^18.3.1","react-dom":"^18.3.1","remotion":"^4.0.0"}}
           EOF
