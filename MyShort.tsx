@@ -446,3 +446,80 @@ const Anime: React.FC = () => {
         <Rays a="#3a1766" b="#ff5fa2" />
         <AnimeEye x={290} open={open} />
         <AnimeEye x={790} open={open} />
+        <Speed />
+      </g>
+    );
+  } else {
+    const bench = f >= 1520;
+    shot = (
+      <g>
+        <Rays a={bench ? '#4a2470' : '#ff6f91'} b={bench ? '#ff9a6b' : '#ffd27a'} />
+        <circle cx={540} cy={1000} r={330} fill="#fff0c2" />
+        <rect y={1450} width={1080} height={470} fill="#2a0f3d" />
+        {bench ? (
+          <g>
+            <Couple x={190} y={1450} s={0.8} />
+            <Couple x={910} y={1450} s={0.8} />
+            <rect x={380} y={1390} width={320} height={35} fill="#2a0f3d" />
+            <Char who="me" x={540} y={1500} s={0.65} eyes="closed" sweat />
+          </g>
+        ) : (
+          <Couple x={540} y={1460} s={tw(f, 1430, 1520, 1.35, 1.55)} />
+        )}
+        {Array.from({length: 26}).map((_, i) => <ellipse key={i} cx={(seed(i) * 1300 + f * 5) % 1180 - 50} cy={(seed(i + 4) * 1900 + f * (4 + seed(i) * 4)) % 1920} rx={18} ry={9} fill="#ffc1da" />)}
+      </g>
+    );
+  }
+  return (
+    <Stage>
+      {shot}
+      <Flares />
+      <rect width={1080} height={1920} fill="#fff" opacity={flash} />
+    </Stage>
+  );
+};
+
+// ---------- end card ----------
+const EndCard: React.FC<MyShortProps> = ({handle}) => {
+  const f = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const s = spring({frame: f - 1655, fps, config: {damping: 13}});
+  const typed = handle.slice(0, Math.floor(tw(f, 1665, 1705, 0, handle.length)));
+  const size = Math.min(58, 1050 / Math.max(handle.length, 1));
+  return (
+    <AbsoluteFill style={{backgroundColor: '#000'}}>
+      <Stage>
+        <g transform={`translate(540 960) scale(${s})`}>
+          <rect x={-450} y={-80} width={900} height={160} rx={80} fill="#fff" />
+          <circle cx={-355} cy={-8} r={33} fill="none" stroke={INK} strokeWidth={12} />
+          <path d="M-332 17 L-300 50" stroke={INK} strokeWidth={14} strokeLinecap="round" />
+          <text x={-265} y={size / 3} fontFamily={FONT} fontSize={size} fill={INK}>
+            {typed}
+            <tspan fill={PINK} opacity={Math.floor(f / 10) % 2}>|</tspan>
+          </text>
+        </g>
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+
+export const MyShort: React.FC<MyShortProps> = ({handle}) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{backgroundColor: INK, overflow: 'hidden'}}>
+      {f >= 1650 ? (
+        <EndCard handle={handle} />
+      ) : (
+        <>
+          {f < 300 ? <Crash /> : f < 600 ? <Confront /> : f < 900 ? <Guide /> : f < 1200 ? <NewGlasses /> : <Anime />}
+          <Captions />
+        </>
+      )}
+      {AUDIO_CUES.map((cue) => (
+        <Sequence key={cue.atFrame} from={cue.atFrame}>
+          <Audio src={staticFile(cue.file)} startFrom={Math.round(cue.clipStartSec * 30)} endAt={Math.round(cue.clipEndSec * 30)} playbackRate={cue.rate} />
+        </Sequence>
+      ))}
+    </AbsoluteFill>
+  );
+};
