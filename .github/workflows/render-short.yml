@@ -14,7 +14,7 @@ on:
 
 jobs:
   render:
-    runs-on:   • ubuntu-24.04
+    runs-on:   macos-latest
   
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: "22"
       - name: Generate starter files
+        shell: bash
         run: |
           mkdir -p src public
           cp MyShort.tsx src/MyShort.tsx
