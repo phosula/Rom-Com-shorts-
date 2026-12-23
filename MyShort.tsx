@@ -396,4 +396,53 @@ const Flares: React.FC = () => {
   return (
     <g style={{mixBlendMode: 'screen'}}>
       {Array.from({length: 22}).map((_, i) => (
-        <circle key={i} cx={seed(i) * 1080} cy={(((seed(i + 30) * 1920 - f * (1 + seed(i) * 3)) % 1920
+        <circle key={i} cx={seed(i) * 1080} cy={(((seed(i + 30) * 1920 - f * (1 + seed(i) * 3)) % 1920) + 1920) % 1920} r={12 + seed(i + 7) * 55} fill={i % 3 ? '#ffd27a' : '#ff9ac4'} opacity={0.28 + 0.2 * Math.sin(f / 9 + i)} />
+      ))}
+    </g>
+  );
+};
+
+const AnimeEye: React.FC<{x: number; open: number}> = ({x, open}) => (
+  <g transform={`translate(${x} 960) scale(1 ${Math.max(0.06, open)})`}>
+    <ellipse rx={220} ry={190} fill="#fff" />
+    <ellipse rx={145} ry={180} fill="#7b2d8e" />
+    <ellipse rx={80} ry={115} fill={INK} />
+    <circle cx={60} cy={-75} r={48} fill="#fff" />
+    <circle cx={-55} cy={80} r={22} fill="#fff" />
+    <g transform="translate(0 100) scale(0.17)"><Char who="me" x={0} y={300} eyes="wide" blush /></g>
+    <path d="M-250 -90 Q0 -280 250 -90 L285 -150" stroke={INK} strokeWidth={34} fill="none" />
+  </g>
+);
+
+const Couple: React.FC<{x: number; y: number; s: number; color?: string}> = ({x, y, s, color = '#2a0f3d'}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`} fill={color}>
+    <circle cx={-80} cy={-430} r={85} />
+    <path d="M-170 0 L-140 -340 H-20 L10 0 Z" />
+    <circle cx={90} cy={-390} r={80} />
+    <path d="M25 -430 Q190 -510 190 -270 L135 -300 Z M0 0 L45 -310 H135 L200 0 Z" />
+    <path d="M-40 -260 L60 -220" stroke={color} strokeWidth={42} strokeLinecap="round" />
+  </g>
+);
+
+const Anime: React.FC = () => {
+  const f = useCurrentFrame();
+  const flash = f < 1215 ? tw(f, 1200, 1215, 1, 0) : f >= 1310 && f < 1325 ? tw(f, 1310, 1325, 1, 0) : f >= 1430 && f < 1445 ? tw(f, 1430, 1445, 1, 0) : 0;
+  let shot: React.ReactNode;
+  if (f < 1310) {
+    shot = (
+      <g>
+        <Rays a="#ff8a5c" b="#ffe08a" />
+        <g transform={`translate(540 980) rotate(-6) scale(${tw(f, 1200, 1310, 3.2, 4.1)})`}>
+          <Glasses x={0} y={0} />
+          {[-55, 55].map((x) => <path key={x} d={`M${x - 26} 14 L${x + 8} -30 M${x - 4} 22 L${x + 24} -12`} stroke="#fff" strokeWidth={6} opacity={0.9} />)}
+        </g>
+        <Speed />
+      </g>
+    );
+  } else if (f < 1430) {
+    const open = tw(f, 1320, 1350);
+    shot = (
+      <g>
+        <Rays a="#3a1766" b="#ff5fa2" />
+        <AnimeEye x={290} open={open} />
+        <AnimeEye x={790} open={open} />
