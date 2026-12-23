@@ -4,13 +4,15 @@ import {AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurre
 export type MyShortProps = {handle: string};
 
 const AUDIO_CUES = [
-  {file: 'male.mp3', atFrame: 0, clipStartSec: 0, clipEndSec: 4.5, rate: 1.05},
-  {file: 'male.mp3', atFrame: 210, clipStartSec: 4.5, clipEndSec: 6.8, rate: 1.05},
-  {file: 'male.mp3', atFrame: 300, clipStartSec: 6.8, clipEndSec: 11.2, rate: 1.05},
-  {file: 'female.mp3', atFrame: 450, clipStartSec: 0, clipEndSec: 1.5, rate: 1.0},
-  {file: 'male.mp3', atFrame: 510, clipStartSec: 11.2, clipEndSec: 25.0, rate: 1.08},
-  {file: 'female.mp3', atFrame: 1140, clipStartSec: 1.5, clipEndSec: 3.4, rate: 1.0},
-  {file: 'male.mp3', atFrame: 1440, clipStartSec: 25.0, clipEndSec: 31.0, rate: 0.95},
+  {file: 'male.mp3', atFrame: 0, clipStartSec: 0.0, clipEndSec: 4.95, rate: 1.0},
+  {file: 'male.mp3', atFrame: 210, clipStartSec: 4.95, clipEndSec: 7.25, rate: 1.0},
+  {file: 'male.mp3', atFrame: 300, clipStartSec: 7.25, clipEndSec: 12.15, rate: 1.12},
+  {file: 'female.mp3', atFrame: 450, clipStartSec: 0.0, clipEndSec: 0.92, rate: 1.0},
+  {file: 'male.mp3', atFrame: 510, clipStartSec: 12.15, clipEndSec: 17.80, rate: 1.08},
+  {file: 'male.mp3', atFrame: 600, clipStartSec: 17.80, clipEndSec: 25.45, rate: 1.0},
+  {file: 'male.mp3', atFrame: 900, clipStartSec: 25.45, clipEndSec: 30.25, rate: 1.0},
+  {file: 'female.mp3', atFrame: 1140, clipStartSec: 0.92, clipEndSec: 2.50, rate: 1.0},
+  {file: 'male.mp3', atFrame: 1440, clipStartSec: 30.25, clipEndSec: 36.20, rate: 1.0},
 ];
 
 const INK = '#1b1530';
@@ -515,8 +517,8 @@ export const MyShort: React.FC<MyShortProps> = ({handle}) => {
           <Captions />
         </>
       )}
-      {AUDIO_CUES.map((cue) => (
-        <Sequence key={cue.atFrame} from={cue.atFrame}>
+      {AUDIO_CUES.map((cue, i) => (
+        <Sequence key={i} from={cue.atFrame} durationInFrames={Math.ceil(((cue.clipEndSec - cue.clipStartSec) / cue.rate) * 30) + 4}>
           <Audio src={staticFile(cue.file)} startFrom={Math.round(cue.clipStartSec * 30)} endAt={Math.round(cue.clipEndSec * 30)} playbackRate={cue.rate} />
         </Sequence>
       ))}
