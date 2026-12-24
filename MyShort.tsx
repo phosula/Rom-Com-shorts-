@@ -4,7 +4,7 @@ import {AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurre
 export type MyShortProps = {handle: string};
 
 // scene boundaries in frames; the last value is where the end card starts
-const CUTS = [0, 111, 276, 480, 654, 828, 1068, 1236, 1386, 1590, 1704, 1884];
+const CUTS = [0, 126, 360, 516, 672, 846, 1116, 1275, 1416, 1626, 1746, 1884];
 const CARD_FRAMES = 51;
 
 const INK = '#1b1530';
@@ -294,7 +294,7 @@ const BreakIn: S = ({L}) => {
 
 const Threat: S = ({L}) => {
   const f = useCurrentFrame();
-  const flash = f < 69;
+  const flash = f < 72;
   return (
     <Stage>
       <Bedroom night />
@@ -312,7 +312,7 @@ const Threat: S = ({L}) => {
           <rect x={440} y={1070} width={200} height={130} fill={PINK} stroke={INK} strokeWidth={9} />
           <path d="M440 1070 L540 1150 L640 1070" fill="none" stroke={INK} strokeWidth={9} />
           <Char who="asuka" x={790} y={1500} s={0.8} anger armR={-130} sword />
-          <Bubble x={650} y={720} lines={['Read it,', "and you're dead."]} at={69} until={L} />
+          <Bubble x={650} y={720} lines={['Read it,', "and you're dead."]} at={72} until={L} />
         </g>
       )}
     </Stage>
@@ -338,11 +338,11 @@ const Deal: S = () => {
 
 const Draft: S = ({L}) => {
   const f = useCurrentFrame();
-  if (f < 105) {
+  if (f < 96) {
     return (
       <Stage>
         <Hall />
-        <g transform={`translate(540 960) scale(${tw(f, 0, 105, 0.95, 1.05)}) translate(-540 -960)`}>
+        <g transform={`translate(540 960) scale(${tw(f, 0, 96, 0.95, 1.05)}) translate(-540 -960)`}>
           <Paper y={720} lines={['Dear Kenji,', 'I love your', 'stupid spiky hair.']} />
         </g>
       </Stage>
@@ -351,15 +351,15 @@ const Draft: S = ({L}) => {
   return (
     <Stage>
       <Hall />
-      <Char who="kenji" x={540} y={1640} s={tw(f, 105, 122, 1.1, 1.5)} mouth="smile" />
-      <Sfx text="SHINE!" x={760} y={620} at={110} color={CYAN} />
+      <Char who="kenji" x={540} y={1640} s={tw(f, 96, 113, 1.1, 1.5)} mouth="smile" />
+      <Sfx text="SHINE!" x={760} y={620} at={101} color={CYAN} />
     </Stage>
   );
 };
 
 const Rehearsal: S = ({L}) => {
   const f = useCurrentFrame();
-  const punch = 91;
+  const punch = 90;
   const hit = f >= punch;
   return (
     <Stage>
@@ -374,8 +374,8 @@ const Rehearsal: S = ({L}) => {
 
 const Slapstick: S = ({L}) => {
   const f = useCurrentFrame();
-  if (f < 107) {
-    const span = 107 / 11;
+  if (f < 102) {
+    const span = 102 / 11;
     const n = Math.min(10, Math.floor(f / span));
     const p = (f % span) / span;
     const flip = n % 2 === 1;
@@ -388,7 +388,7 @@ const Slapstick: S = ({L}) => {
       </Stage>
     );
   }
-  if (f < 172) {
+  if (f < 192) {
     return (
       <Stage>
         <Hall />
@@ -423,9 +423,9 @@ const Party: S = ({L}) => {
       <rect y={1480} width={1080} height={440} fill="#6b3f2a" />
       <Char who="kenji" x={570} y={1540} eyes={blink ? 'closed' : 'normal'} armL={-25} armR={25} />
       <rect x={470} y={1250} width={200} height={140} fill="#fff6e8" stroke={INK} strokeWidth={9} />
-      <Char who="asuka" x={920} y={1540} s={0.62} blush={f >= 107} sweat eyes="wide" mouth="open" />
-      <Bubble x={560} y={720} lines={['Mate,', "I'm bald."]} at={107} until={L} />
-      <Sfx text="SCRATCH!" x={540} y={1700} at={107} color={CYAN} />
+      <Char who="asuka" x={920} y={1540} s={0.62} blush={f >= 99} sweat eyes="wide" mouth="open" />
+      <Bubble x={560} y={720} lines={['Mate,', "I'm bald."]} at={99} until={L} />
+      <Sfx text="SCRATCH!" x={540} y={1700} at={99} color={CYAN} />
     </Stage>
   );
 };
@@ -490,8 +490,8 @@ const Snowbank: S = ({L}) => {
 
 const WindowGag: S = ({L}) => {
   const f = useCurrentFrame();
-  const back = f >= 86;
-  const p = back ? tw(f, 86, 117) : tw(f, 0, 43);
+  const back = f >= 78;
+  const p = back ? tw(f, 78, 109) : tw(f, 0, 43);
   return (
     <Stage>
       <Bedroom night={back} />
@@ -500,7 +500,7 @@ const WindowGag: S = ({L}) => {
       <rect x={360} y={1400} width={380} height={45} fill="#7a5230" stroke={INK} strokeWidth={9} />
       <path d="M460 1330 H640 Q550 1460 460 1330" fill="#fff" stroke={INK} strokeWidth={9} />
       <ellipse cx={550} cy={1330} rx={90} ry={24} fill="#fff3b8" stroke={INK} strokeWidth={8} />
-      <Sfx text="CREAK..." x={400} y={800} at={86} dur={40} color={CYAN} />
+      <Sfx text="CREAK..." x={400} y={800} at={78} dur={40} color={CYAN} />
     </Stage>
   );
 };
@@ -532,13 +532,16 @@ const EndCard: React.FC<MyShortProps> = ({handle}) => {
 };
 
 export const MyShort: React.FC<MyShortProps> = ({handle}) => {
+  const frame = useCurrentFrame();
+  const sceneFrame = Math.max(0, frame - 12);
+  const delay = frame - sceneFrame;
   return (
     <AbsoluteFill style={{backgroundColor: INK, overflow: 'hidden'}}>
       {SCENES.map((Scene, i) => {
         const from = CUTS[i];
         const L = CUTS[i + 1] - from;
         return (
-          <Sequence key={i} from={from} durationInFrames={L}>
+          <Sequence key={i} from={from + delay} durationInFrames={L}>
             <AbsoluteFill>
               <Scene L={L} />
             </AbsoluteFill>
