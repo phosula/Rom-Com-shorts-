@@ -68,7 +68,7 @@ const CAPS: Cap[] = [
 const Captions: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const captionFrame = frame;
+  const captionFrame = Math.max(0, frame - 12);
   const f = captionFrame;
   const cap = CAPS.find(([from, to]) => f >= from && f < to);
   if (!cap) return null;
