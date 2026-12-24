@@ -3,10 +3,6 @@ import {AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurre
 
 export type MyShortProps = {handle: string};
 
-// scene boundaries in frames; the last value is where the end card starts
-const CUTS = [0, 126, 360, 516, 672, 846, 1116, 1275, 1416, 1626, 1746, 1884];
-const CARD_FRAMES = 51;
-
 const INK = '#1b1530';
 const Y = '#ffe14d';
 const PINK = '#ff5fa2';
@@ -21,78 +17,12 @@ const seed = (i: number) => {
   return x - Math.floor(x);
 };
 
-// ---------- captions: word-for-word voiceover, absolute frames; *word* is highlighted ----------
-type Cap = [number, number, string, string];
-const CAPS: Cap[] = [
-  [0, 39, "At *two* *a.m.,* the smallest,", Y],
-  [39, 80, "*scariest* girl in school broke", Y],
-  [80, 126, "into my room with a wooden *sword.*", Y],
-  [126, 164, "*Asuka* once made our", CYAN],
-  [164, 198, "P.E. teacher *cry.*", CYAN],
-  [198, 238, "A *love* *letter* meant for my", PINK],
-  [238, 288, "best friend *Kenji* landed in my bag.", PINK],
-  [288, 360, "Read it, and you're *dead.*", RED],
-  [360, 406, "*Deal:* help her land Kenji", Y],
-  [406, 451, "by Friday's *seven* *p.m.*", Y],
-  [451, 516, "Christmas party, and I keep my *ribs.*", Y],
-  [516, 560, "Monday's *draft:* Dear Kenji,", CYAN],
-  [560, 612, "I love your stupid *spiky* *hair.*", CYAN],
-  [612, 672, "Problem: Kenji is *bald.*", CYAN],
-  [672, 718, "Tuesday's *rehearsal:* she grabs", PINK],
-  [718, 762, "my hands, yells I *like* *you,*", PINK],
-  [762, 846, "*punches* my arm, and turns bright *red.*", RED],
-  [846, 910, "Wednesday she trips *eleven* times.", Y],
-  [910, 948, "I *catch* all eleven.", Y],
-  [948, 1003, "The letter gets suspiciously *specific:*", PINK],
-  [1003, 1038, "catches me when I *fall,*", PINK],
-  [1038, 1116, "best *fried* *rice* in the world.", RED],
-  [1116, 1158, "Friday, Kenji reads it *aloud*", CYAN],
-  [1158, 1215, "to the whole hall, *blinks,* and goes...", CYAN],
-  [1215, 1275, "mate, I'm *bald.*", CYAN],
-  [1275, 1344, "Asuka bolts into the *snow.*", CYAN],
-  [1344, 1381, "Across the street she yells,", PINK],
-  [1381, 1416, "it was *you,* you *idiot.*", PINK],
-  [1416, 1468, "I shout back. She sprints over,", Y],
-  [1468, 1514, "trips a *forty-first* time,", Y],
-  [1514, 1550, "and I *shove* us both", Y],
-  [1550, 1590, "into a snowbank right as", Y],
-  [1590, 1626, "a *truck* roars past.", Y],
-  [1626, 1687, "She lands on top of me, *laughs...*", PINK],
-  [1687, 1746, "then *punches* me for pushing her.", PINK],
-  [1746, 1791, "Now she climbs through my *window*", PINK],
-  [1791, 1824, "for *dinner* every night.", PINK],
-  [1824, 1858, "Last night, she brought", RED],
-  [1858, 1884, "the *sword* again.", RED],
-];
-
-const Captions: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const captionFrame = Math.max(0, frame - 12);
-  const f = captionFrame;
-  const cap = CAPS.find(([from, to]) => f >= from && f < to);
-  if (!cap) return null;
-  const [a, , text, color] = cap;
-  return (
-    <div style={{position: 'absolute', top: 190, left: 70, right: 70, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 8}}>
-      {text.split(' ').map((w, i) => {
-        const hot = w.includes('*');
-        const s = spring({frame: f - a - i * 2, fps, config: {damping: 14, stiffness: 190, overshootClamping: true}});
-        return (
-          <span key={`${a}-${i}`} style={{fontFamily: FONT, fontWeight: 900, fontSize: hot ? 84 : 70, color: hot ? color : '#fff', WebkitTextStroke: `14px ${INK}`, paintOrder: 'stroke fill', transform: `scale(${0.6 + 0.4 * s})`, opacity: s, display: 'inline-block', lineHeight: 1.15}}>
-            {w.replace(/\*/g, '')}
-          </span>
-        );
-      })}
-    </div>
-  );
-};
-
 // ---------- characters ----------
 type Eyes = 'normal' | 'squint' | 'happy' | 'wide' | 'closed';
 type CharProps = {
   x: number; y: number; s?: number; rot?: number;
-  who: 'me' | 'asuka' | 'kenji';
+  who: 'me' | 'sam' | 'dev';
+  dress?: boolean;
   sword?: boolean;
   eyes?: Eyes; mouth?: 'flat' | 'smile' | 'open';
   blush?: boolean; sweat?: boolean; anger?: boolean; glasses?: boolean;
@@ -100,8 +30,8 @@ type CharProps = {
 };
 const LOOK = {
   me: {hair: '#2b2342', top: '#3b6fe0', leg: '#27304f'},
-  asuka: {hair: '#8a3f2b', top: '#f4f1ff', leg: '#b23a68'},
-  kenji: {hair: '#ffd2b0', top: '#2faa6e', leg: '#3a3a4a'},
+  sam: {hair: '#8a3f2b', top: '#f59e0b', leg: '#3a3a4a'},
+  dev: {hair: '#111827', top: '#2faa6e', leg: '#3a3a4a'},
 };
 
 const Glasses: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
@@ -112,8 +42,8 @@ const Glasses: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) =>
   </g>
 );
 
-const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', mouth = 'flat', blush, sweat, anger, glasses, armL = 10, armR = -10, walk, sword}) => {
-  const c = LOOK[who];
+const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', mouth = 'flat', blush, sweat, anger, glasses, armL = 10, armR = -10, walk, sword, dress}) => {
+  const c = dress ? {hair: LOOK[who].hair, top: '#fb7ab8', leg: '#fb7ab8'} : LOOK[who];
   const eye = (cx: number) => {
     if (eyes === 'squint') return <path d={`M${cx - 26} -505 h52`} stroke={INK} strokeWidth={12} />;
     if (eyes === 'happy') return <path d={`M${cx - 25} -495 q25 -34 50 0`} stroke={INK} strokeWidth={11} fill="none" />;
@@ -129,17 +59,17 @@ const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', 
   const lift = (side: number) => (walk === undefined ? 0 : Math.max(0, Math.sin(walk) * side) * 38);
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`} strokeLinejoin="round">
-      <rect x={-75} y={-185} width={62} height={185 - lift(1)} fill={c.leg} stroke={INK} strokeWidth={9} />
-      <rect x={13} y={-185} width={62} height={185 - lift(-1)} fill={c.leg} stroke={INK} strokeWidth={9} />
-      {who === 'asuka' && <path d="M-100 -230 H100 L130 -130 H-130 Z" fill={c.leg} stroke={INK} strokeWidth={9} />}
-      <rect x={-100} y={-395} width={200} height={215} rx={14} fill={c.top} stroke={INK} strokeWidth={9} />
+      <rect x={-75} y={-185} width={62} height={185 - lift(1)} fill={c.leg} stroke={INK} strokeWidth={11} />
+      <rect x={13} y={-185} width={62} height={185 - lift(-1)} fill={c.leg} stroke={INK} strokeWidth={11} />
+      {dress && <path d="M-100 -230 H100 L130 -130 H-130 Z" fill={c.leg} stroke={INK} strokeWidth={11} />}
+      <rect x={-100} y={-395} width={200} height={215} rx={14} fill={c.top} stroke={INK} strokeWidth={11} />
       <rect x={100} y={-395} width={24} height={200} fill="rgba(0,0,0,.18)" />
       <g transform={`rotate(${armL} -105 -375)`}>
-        <rect x={-155} y={-385} width={55} height={190} rx={12} fill={c.top} stroke={INK} strokeWidth={9} />
+        <rect x={-155} y={-385} width={55} height={190} rx={12} fill={c.top} stroke={INK} strokeWidth={11} />
         <rect x={-150} y={-200} width={45} height={45} rx={12} fill="#ffd2b0" stroke={INK} strokeWidth={8} />
       </g>
       <g transform={`rotate(${armR} 105 -375)`}>
-        <rect x={100} y={-385} width={55} height={190} rx={12} fill={c.top} stroke={INK} strokeWidth={9} />
+        <rect x={100} y={-385} width={55} height={190} rx={12} fill={c.top} stroke={INK} strokeWidth={11} />
         <rect x={105} y={-200} width={45} height={45} rx={12} fill="#ffd2b0" stroke={INK} strokeWidth={8} />
         {sword && (
           <g fill="#c98a45" stroke={INK} strokeWidth={8}>
@@ -148,13 +78,9 @@ const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', 
           </g>
         )}
       </g>
-      {who === 'asuka' && <rect x={-160} y={-640} width={320} height={310} rx={60} fill={c.hair} stroke={INK} strokeWidth={9} />}
-      <rect x={-135} y={-635} width={270} height={250} rx={46} fill="#ffd2b0" stroke={INK} strokeWidth={9} />
-      {who === 'kenji' ? (
-        <ellipse cx={-55} cy={-600} rx={38} ry={15} fill="#fff" transform="rotate(-20 -55 -600)" />
-      ) : (
-        <path d="M-145 -555 V-615 Q-145 -665 -90 -665 H95 Q145 -665 145 -610 V-550 L80 -590 L40 -555 L-10 -595 L-60 -555 Z" fill={c.hair} stroke={INK} strokeWidth={9} />
-      )}
+      {dress && <rect x={-160} y={-640} width={320} height={310} rx={60} fill={c.hair} stroke={INK} strokeWidth={11} />}
+      <rect x={-135} y={-635} width={270} height={250} rx={46} fill="#ffd2b0" stroke={INK} strokeWidth={11} />
+      <path d="M-145 -555 V-615 Q-145 -665 -90 -665 H95 Q145 -665 145 -610 V-550 L80 -590 L40 -555 L-10 -595 L-60 -555 Z" fill={c.hair} stroke={INK} strokeWidth={11} />
       {eye(-55)}
       {eye(55)}
       {mouth === 'smile' && <path d="M-38 -440 q38 38 76 0" stroke={INK} strokeWidth={10} fill="none" />}
@@ -168,31 +94,217 @@ const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', 
   );
 };
 
-const Bubble: React.FC<{x: number; y: number; lines: string[]; at: number; until: number}> = ({x, y, lines, at, until}) => {
+// ---------- script: "|" separates caption chunks, *word* is the colored keyword ----------
+// [start, end, chunks] per scene; chunks are spaced evenly inside their scene
+const SCRIPT: [number, number, string][] = [
+  [0, 150, "Sam's been my|best *friend* since|we were *six.*|Beats me at|arm *wrestling,*|*out-burps* me,|destroys me at *games,*|throws me in *pools.*|Then *today* happened."],
+  [150, 290, "Did you|lose a *bet?*|That was|the *chair.*"],
+  [290, 430, "At lunch she|gave me a *box*|with a *ketchup* heart,|so I asked|who she was|trying to *poison.*"],
+  [430, 570, "After school she|wanted me to|carry her *bag.*|You can lift|me with *one* arm."],
+  [570, 690, "I'm a *girl,*|you *idiot!*|She's liked you|for *ten* years."],
+  [690, 840, "I *know.*|Since *when?*|Why do you think|I let you *win*|every arm *wrestle?*|You did *NOT*|let me win."],
+  [840, 960, "I let her win|about *four* of them.|*Ten* years as|one of the *guys.*|Rematch is *Friday.*|I'm going to *lose.*"],
+];
+const HOT = ['#4ADE80', '#FB7185', '#FACC15'];
+const CHUNKS = SCRIPT.flatMap(([a, b, text]) => {
+  const parts = text.split('|');
+  return parts.map((t, i) => ({t, from: Math.round(a + ((b - a) * i) / parts.length), to: Math.round(a + ((b - a) * (i + 1)) / parts.length)}));
+});
+
+const Captions: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  if (f < at || f >= until) return null;
-  const s = spring({frame: f - at, fps, config: {damping: 11}});
-  const w = Math.max(...lines.map((l) => l.length)) * 30 + 80;
-  const h = lines.length * 62 + 50;
+  const n = CHUNKS.findIndex((c) => f >= c.from && f < c.to);
+  if (n < 0) return null;
+  const s = spring({frame: f - CHUNKS[n].from, fps, config: {damping: 13, stiffness: 220, overshootClamping: true}});
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d={`M-30 ${h / 2 - 5} L0 ${h / 2 + 55} L35 ${h / 2 - 5}`} fill="#fff" stroke={INK} strokeWidth={9} />
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={38} fill="#fff" stroke={INK} strokeWidth={9} />
-      {lines.map((l, i) => (
-        <text key={l} x={0} y={-h / 2 + 70 + i * 62} textAnchor="middle" fontFamily={FONT} fontSize={46} fill={INK}>{l}</text>
+    <div style={{position: 'absolute', top: '54%', left: 60, right: 60, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 22, rowGap: 6, transform: `scale(${0.75 + 0.25 * s})`}}>
+      {CHUNKS[n].t.split(' ').map((w, i) => (
+        <span key={i} style={{fontFamily: FONT, fontWeight: 900, fontSize: 82, lineHeight: 1.15, color: w.includes('*') ? HOT[n % 3] : '#fff', WebkitTextStroke: '18px #000', paintOrder: 'stroke fill'}}>
+          {w.replace(/\*/g, '')}
+        </span>
       ))}
-    </g>
+    </div>
   );
 };
 
-const Sfx: React.FC<{text: string; x: number; y: number; at: number; dur?: number; color?: string}> = ({text, x, y, at, dur = 24, color = Y}) => {
+// ---------- sets (drawn oversized so zooms never show an edge) ----------
+const FEET = 1340;
+const Bg: React.FC<{sky: string; floor: string}> = ({sky, floor}) => (
+  <g>
+    <rect x={-1000} y={-1000} width={3080} height={2150} fill={sky} />
+    <rect x={-1000} y={1150} width={3080} height={1800} fill={floor} stroke={INK} strokeWidth={8} />
+  </g>
+);
+
+const Classroom = () => (
+  <g>
+    <Bg sky="#bfe9ff" floor="#f2cf98" />
+    <rect x={160} y={300} width={760} height={340} fill="#2f8b63" stroke="#8a5a2b" strokeWidth={24} />
+    {[-200, 1020].map((x) => <rect key={x} x={x} y={330} width={220} height={420} fill="#fff6c9" stroke={INK} strokeWidth={12} />)}
+  </g>
+);
+
+// drop: -1 = Sam's hand pinned, 0 = level, 1 = narrator's hand pinned
+const Wrestle: React.FC<{drop: number; smirk?: boolean}> = ({drop, smirk}) => (
+  <g>
+    <Char who="me" x={320} y={FEET} eyes={smirk ? 'happy' : 'wide'} mouth={smirk ? 'smile' : 'open'} sweat={!smirk} armR={-95} />
+    <Char who="sam" x={760} y={FEET} eyes={smirk ? 'wide' : 'happy'} mouth="smile" armL={95} />
+    <rect x={180} y={1030} width={720} height={60} rx={12} fill="#b7793f" stroke={INK} strokeWidth={11} />
+    <path d={`M430 1030 L${540 - drop * 90} ${920 + Math.abs(drop) * 80} L650 1030`} fill="none" stroke="#ffd2b0" strokeWidth={52} strokeLinecap="round" />
+    <circle cx={540 - drop * 90} cy={920 + Math.abs(drop) * 80} r={48} fill="#ffd2b0" stroke={INK} strokeWidth={11} />
+  </g>
+);
+
+const Heart: React.FC<{x: number; y: number; s: number; fill: string}> = ({x, y, s, fill}) => (
+  <path transform={`translate(${x} ${y}) scale(${s})`} d="M0 30 C-70 -15 -35 -70 0 -30 C35 -70 70 -15 0 30Z" fill={fill} stroke={INK} strokeWidth={5} />
+);
+
+type Pt = [number, number];
+type Shot = {art: React.ReactNode; left: Pt; right: Pt; prop: Pt};
+const face = (x: number, s = 1): Pt => [x, FEET - 505 * s];
+
+// ---------- scenes: t is frames since the scene began ----------
+const scenes: ((t: number) => Shot)[] = [
+  (t) =>
+    t < 95
+      ? {art: <g><Classroom /><Wrestle drop={tw(t, 2, 8, 0, 1)} /></g>, left: face(320), right: face(760), prop: [620, 970]}
+      : {
+          art: (
+            <g>
+              <Classroom />
+              <rect x={350} y={520} width={380} height={830} fill="#fff6c9" stroke="#8a5a2b" strokeWidth={30} />
+              <Char who="dev" x={140} y={FEET} eyes="wide" mouth="open" />
+              <Char who="sam" x={tw(t, 95, 120, 660, 540)} y={FEET} dress blush mouth="smile" />
+              {[[360, 700], [760, 620], [730, 1000], [330, 980]].map(([x, y], i) => <path key={i} transform={`translate(${x} ${y}) scale(${1 + Math.sin(t / 3 + i) * 0.4})`} d="M0 -45 L12 -12 L45 0 L12 12 L0 45 L-12 12 L-45 0 L-12 -12Z" fill="#FACC15" stroke={INK} strokeWidth={6} />)}
+            </g>
+          ),
+          left: face(140), right: face(540), prop: [540, 960],
+        },
+  (t) => {
+    const k = tw(t, 70, 95);
+    return {
+      art: (
+        <g>
+          <Classroom />
+          <Char who="dev" x={920} y={FEET} s={0.75} eyes="wide" mouth="open" sweat />
+          <g transform={`translate(${-190 * k} ${-Math.sin(k * Math.PI) * 180}) rotate(${-35 * k} 320 ${FEET})`}>
+            <rect x={200} y={1060} width={40} height={290} fill="#8a5a2b" stroke={INK} strokeWidth={11} />
+            <rect x={200} y={1190} width={240} height={45} fill="#b7793f" stroke={INK} strokeWidth={11} />
+            <Char who="me" x={320} y={FEET} s={0.9} eyes="wide" mouth="open" sweat />
+          </g>
+          <Char who="sam" x={tw(t, 55, 70, 760, 620)} y={FEET} dress anger blush rot={t >= 68 && t < 88 ? -12 : 0} />
+        </g>
+      ),
+      left: face(320 - 190 * k, 0.9), right: face(620), prop: [360, 1180],
+    };
+  },
+  (t) => ({
+    art: (
+      <g>
+        <Bg sky="#8fd8ff" floor="#c9ccd8" />
+        {Array.from({length: 22}).map((_, i) => <path key={i} d={`M${-200 + i * 70} 900 V1150`} stroke="#7a8199" strokeWidth={12} />)}
+        <path d="M-300 900 H1400" stroke="#7a8199" strokeWidth={18} />
+        <rect x={130} y={1190} width={820} height={60} fill="#b7793f" stroke={INK} strokeWidth={11} />
+        <Char who="me" x={270} y={FEET} eyes={t > 60 ? 'wide' : 'normal'} sweat={t > 60} />
+        <Char who="sam" x={810} y={FEET} dress blush mouth="smile" armL={80} />
+        <rect x={420} y={880} width={260} height={190} rx={28} fill="#1f2937" stroke={INK} strokeWidth={11} />
+        <rect x={440} y={900} width={220} height={150} rx={14} fill="#fff" />
+        <Heart x={550} y={985} s={1.5 + Math.sin(t / 6) * 0.08} fill="#ef1d2f" />
+      </g>
+    ),
+    left: face(270), right: face(810), prop: [550, 975],
+  }),
+  (t) =>
+    t < 85
+      ? {
+          art: (
+            <g>
+              <Bg sky="#ffd9a0" floor="#b9bfcc" />
+              <circle cx={880} cy={430} r={110} fill="#fff3b8" />
+              <Char who="me" x={300} y={FEET} eyes="squint" walk={t / 4} />
+              <Char who="sam" x={750} y={FEET} dress blush armL={85} walk={t / 4 + 3} />
+              <rect x={455} y={990} width={150} height={150} rx={28} fill="#7c3aed" stroke={INK} strokeWidth={11} />
+              <path d="M490 990 q40 -70 80 0" fill="none" stroke={INK} strokeWidth={11} />
+            </g>
+          ),
+          left: face(300), right: face(750), prop: [530, 1050],
+        }
+      : {
+          art: (
+            <g>
+              <Bg sky="#aee9ff" floor="#f4f1e8" />
+              <rect x={-60} y={1000} width={760} height={420} rx={50} fill="#35c6f4" stroke={INK} strokeWidth={14} />
+              <Char who="sam" x={880} y={FEET} mouth="smile" eyes="happy" armL={120} />
+              <Char who="me" x={tw(t, 85, 105, 700, 450)} y={tw(t, 85, 105, 900, 1300)} s={0.75} rot={tw(t, 85, 105, 0, -70)} eyes="wide" mouth="open" />
+              {t >= 105 && Array.from({length: 18}).map((_, i) => <circle key={i} cx={230 + (seed(i) - 0.5) * (t - 100) * 18} cy={1020 - Math.sin(Math.min(1, (t - 105) / 30) * Math.PI) * seed(i + 4) * 380} r={14 + seed(i + 8) * 22} fill="#fff" stroke="#35c6f4" strokeWidth={8} />)}
+            </g>
+          ),
+          left: [230, 1160], right: face(880), prop: [300, 1100],
+        },
+  (t) => ({
+    art: (
+      <g>
+        <Bg sky="#ff9fb8" floor="#ffd3de" />
+        {Array.from({length: 24}).map((_, i) => <path key={i} d="M430 760 L1800 700 L1800 820 Z" fill="#fff" opacity={0.3} transform={`rotate(${i * 15 + t} 430 760)`} />)}
+        <Char who="dev" x={900} y={FEET} s={0.7} eyes="happy" mouth="open" />
+        <Char who="sam" x={430 + Math.sin(t) * 5} y={1500} s={1.3} dress blush anger eyes="closed" mouth="open" />
+      </g>
+    ),
+    left: [430, 830], right: face(900, 0.7), prop: [500, 740],
+  }),
+  (t) => ({
+    art: <g><Classroom /><Wrestle drop={tw(t, 80, 100, 0, 1)} smirk={t < 80 || t > 100} /></g>,
+    left: face(320), right: face(760), prop: [460, 970],
+  }),
+  (t) =>
+    t < 45
+      ? {
+          art: (
+            <g>
+              <Bg sky="#bfe9ff" floor="#b9bfcc" />
+              <Char who="me" x={tw(t, 10, 18, 380, 300)} y={FEET} rot={tw(t, 10, 18, 0, -10)} eyes="closed" mouth="open" />
+              <Char who="sam" x={tw(t, 0, 10, 800, 640)} y={FEET} dress mouth="smile" armL={t >= 8 ? 100 : 20} />
+            </g>
+          ),
+          left: face(300), right: face(640), prop: [440, 960],
+        }
+      : {
+          art: (
+            <g>
+              <rect x={-1000} y={-1000} width={3080} height={3920} fill="#ffc2dc" />
+              {Array.from({length: 24}).map((_, i) => <path key={i} d="M540 820 L2200 700 L2200 940 Z" fill="#ffe29a" transform={`rotate(${i * 15 + t * 0.6} 540 820)`} />)}
+              <circle cx={540} cy={820} r={390 + Math.sin(t / 6) * 20} fill="#fff4d6" opacity={0.9} />
+              <Char who="me" x={360} y={FEET} eyes="happy" mouth="smile" blush armR={-48} />
+              <Char who="sam" x={720} y={FEET} dress eyes="happy" mouth="smile" blush armL={48} />
+              <circle cx={540} cy={1100} r={44} fill="#ffd2b0" stroke={INK} strokeWidth={11} />
+              {Array.from({length: 10}).map((_, i) => <Heart key={i} x={100 + seed(i) * 880} y={1100 - ((t * (4 + seed(i + 2) * 5) + seed(i + 5) * 800) % 800)} s={0.5 + seed(i) * 0.6} fill="#FB7185" />)}
+              <rect x={30} y={30} width={1020} height={1860} rx={40} fill="none" stroke="#FACC15" strokeWidth={20} />
+            </g>
+          ),
+          left: face(360), right: face(720), prop: [540, 1090],
+        },
+];
+
+// ---------- camera: wide -> left face -> right face -> prop, a cut every 35-45 frames ----------
+const Camera: React.FC = () => {
   const f = useCurrentFrame();
-  if (f < at || f >= at + dur) return null;
+  const i = SCRIPT.findIndex(([a, b]) => f >= a && f < b);
+  if (i < 0) return null;
+  const [a, b] = SCRIPT[i];
+  const t = f - a;
+  const len = (b - a) / Math.max(1, Math.round((b - a) / 39));
+  const shot = Math.floor(t / len);
+  const p = (t - shot * len) / len;
+  const sc = scenes[i](t);
+  const kind = shot % 4;
+  const [fx, fy] = kind === 1 ? sc.left : kind === 2 ? sc.right : kind === 3 ? sc.prop : [540, 960];
+  const z = [1, 1.9, 1.9, 2.3][kind] * (1 + 0.08 * p);
+  const ty = kind === 0 ? 960 : 720;
   return (
-    <text x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={110} fill={color} stroke={INK} strokeWidth={14} paintOrder="stroke" transform={`rotate(-9 ${x} ${y}) translate(${(seed(f) - 0.5) * 14} 0)`}>
-      {text}
-    </text>
+    <Stage>
+      <g transform={`translate(540 ${ty}) scale(${z}) translate(${-fx} ${-fy})`}>{sc.art}</g>
+    </Stage>
   );
 };
 
@@ -200,312 +312,25 @@ const Stage: React.FC<{children: React.ReactNode}> = ({children}) => (
   <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{position: 'absolute'}}>{children}</svg>
 );
 
-// ---------- backgrounds ----------
-const Hall: React.FC<{scroll?: number}> = ({scroll = 0}) => (
-  <g>
-    <rect width={1080} height={1920} fill="#b9d8d2" />
-    {Array.from({length: 9}).map((_, i) => {
-      const x = ((((i * 180 - scroll) % 1620) + 1620) % 1620) - 270;
-      return (
-        <g key={i} transform={`translate(${x} 620)`}>
-          <rect width={170} height={720} fill={i % 2 ? '#4f8f99' : '#5aa1aa'} stroke={INK} strokeWidth={8} />
-          <path d="M40 60 h90 M40 95 h90 M40 130 h90" stroke={INK} strokeWidth={9} />
-          <rect x={130} y={330} width={16} height={60} fill={Y} />
-        </g>
-      );
-    })}
-    <rect y={1340} width={1080} height={580} fill="#e9c48f" />
-    {[1430, 1560, 1730].map((y) => <path key={y} d={`M0 ${y} H1080`} stroke="#c79c68" strokeWidth={8} />)}
-  </g>
-);
+const SFX: [number, string, string][] = [
+  [4, 'POW!', '#FB7185'],
+  [95, 'SPARKLE!', '#FACC15'],
+  [220, 'THWACK!', '#FB7185'],
+  [535, 'SPLASH!', '#4ADE80'],
+  [850, 'POW!', '#FB7185'],
+];
 
-const Bedroom: React.FC<{night?: boolean}> = ({night}) => (
-  <g>
-    <rect width={1080} height={1920} fill={night ? '#2b2a5c' : '#e8b98f'} />
-    <rect x={620} y={520} width={340} height={420} fill={night ? '#101338' : '#38416e'} stroke={INK} strokeWidth={16} />
-    <circle cx={860} cy={620} r={55} fill="#fff3b8" />
-    <path d="M790 520 V940 M620 730 H960" stroke={INK} strokeWidth={10} />
-    <rect y={1450} width={1080} height={470} fill={night ? '#1d1a3d' : '#a8724a'} />
-  </g>
-);
-
-const Snow: React.FC = () => {
+const Sfx: React.FC = () => {
   const f = useCurrentFrame();
-  return (
-    <g fill="#fff">
-      {Array.from({length: 60}).map((_, i) => (
-        <circle key={i} cx={(seed(i) * 1080 + f * 2) % 1080} cy={(seed(i + 70) * 1920 + f * (4 + seed(i) * 5)) % 1920} r={5 + seed(i + 3) * 9} />
-      ))}
-    </g>
-  );
-};
-
-const Street: React.FC = () => (
-  <g>
-    <rect width={1080} height={1920} fill="#1a2150" />
-    {[0, 280, 560, 840].map((x, i) => (
-      <g key={x}>
-        <rect x={x} y={760 + (i % 2) * 90} width={260} height={580} fill="#3b3f6e" stroke={INK} strokeWidth={8} />
-        <rect x={x + 60} y={900 + (i % 2) * 90} width={90} height={100} fill={Y} />
-      </g>
-    ))}
-    <rect y={1340} width={1080} height={580} fill="#e8f0ff" />
-    <rect y={1430} width={1080} height={240} fill="#555a73" />
-    <path d="M0 1550 H1080" stroke={Y} strokeWidth={12} strokeDasharray="90 60" />
-  </g>
-);
-
-const Badge: React.FC<{text: string; y?: number; w?: number}> = ({text, y = 500, w = 440}) => (
-  <g>
-    <rect x={540 - w / 2} y={y} width={w} height={100} rx={24} fill={INK} />
-    <text x={540} y={y + 70} textAnchor="middle" fontFamily={FONT} fontSize={56} fill={Y}>{text}</text>
-  </g>
-);
-
-const Paper: React.FC<{lines: string[]; y?: number}> = ({lines, y = 620}) => (
-  <g transform={`translate(540 ${y}) rotate(-2)`}>
-    <rect x={-420} width={840} height={lines.length * 82 + 90} rx={16} fill="#fff6e8" stroke={INK} strokeWidth={10} />
-    {lines.map((l, i) => (
-      <text key={l} y={110 + i * 82} textAnchor="middle" fontFamily={FONT} fontSize={50} fill={INK}>{l}</text>
-    ))}
-  </g>
-);
-
-// ---------- the 11 scenes (frame is local to each scene, L is its length) ----------
-type S = React.FC<{L: number}>;
-
-const BreakIn: S = ({L}) => {
-  const f = useCurrentFrame();
-  const x = tw(f, 0, L * 0.3, 850, 560);
-  const y = tw(f, 0, L * 0.3, 920, 1390) - Math.sin(tw(f, 0, L * 0.3) * Math.PI) * 200;
+  const hit = SFX.find(([at]) => f >= at && f < at + 24);
+  if (!hit) return null;
+  const [, text, color] = hit;
   return (
     <Stage>
-      <Bedroom night />
-      <rect x={110} y={1330} width={880} height={190} rx={30} fill="#7a5230" stroke={INK} strokeWidth={10} />
-      <rect x={140} y={1270} width={260} height={110} rx={40} fill="#fff" stroke={INK} strokeWidth={9} />
-      <Char who="me" x={720} y={1310} s={0.7} rot={-90} eyes={f < L * 0.3 ? 'closed' : 'wide'} sweat={f >= L * 0.3} mouth="open" />
-      <rect x={440} y={1220} width={550} height={210} rx={40} fill="#4f8f99" stroke={INK} strokeWidth={10} />
-      <Char who="asuka" x={x} y={y} s={0.75} anger armR={-140 + Math.sin(f / 5) * 12} sword />
-      <Badge text="2:00 AM" />
-      <Sfx text="WHOOSH!" x={300} y={820} at={Math.round(L * 0.35)} color={CYAN} />
+      <text x={540} y={400} textAnchor="middle" fontFamily={FONT} fontSize={140} fill={color} stroke={INK} strokeWidth={20} paintOrder="stroke" transform={`rotate(${-8 + (seed(f) - 0.5) * 5} 540 400)`}>{text}</text>
     </Stage>
   );
 };
-
-const Threat: S = ({L}) => {
-  const f = useCurrentFrame();
-  const flash = f < 72;
-  return (
-    <Stage>
-      <Bedroom night />
-      {flash ? (
-        <g>
-          <rect x={70} y={520} width={940} height={960} rx={30} fill="#d8d2c4" stroke="#fff" strokeWidth={24} />
-          <Badge text="P.E. TEACHER CRYING" y={560} w={800} />
-          <Char who="kenji" x={700} y={1430} s={0.9} eyes="closed" mouth="open" />
-          {[-60, 60].map((d) => <ellipse key={d} cx={700 + d} cy={1020 + ((f * 9 + d) % 260)} rx={14} ry={24} fill={CYAN} />)}
-          <Char who="asuka" x={310} y={1430} s={0.65} anger />
-        </g>
-      ) : (
-        <g>
-          <Char who="me" x={300} y={1500} eyes="wide" sweat armR={-90} />
-          <rect x={440} y={1070} width={200} height={130} fill={PINK} stroke={INK} strokeWidth={9} />
-          <path d="M440 1070 L540 1150 L640 1070" fill="none" stroke={INK} strokeWidth={9} />
-          <Char who="asuka" x={790} y={1500} s={0.8} anger armR={-130} sword />
-          <Bubble x={650} y={720} lines={['Read it,', "and you're dead."]} at={72} until={L} />
-        </g>
-      )}
-    </Stage>
-  );
-};
-
-const Deal: S = () => {
-  const f = useCurrentFrame();
-  const shake = Math.sin(f / 4) * 8;
-  return (
-    <Stage>
-      <Bedroom />
-      <rect x={160} y={500} width={760} height={300} rx={20} fill={RED} stroke={INK} strokeWidth={12} />
-      <text x={540} y={630} textAnchor="middle" fontFamily={FONT} fontSize={66} fill="#fff">CHRISTMAS PARTY</text>
-      <text x={540} y={740} textAnchor="middle" fontFamily={FONT} fontSize={70} fill={Y}>FRI 7 PM</text>
-      <Char who="me" x={340} y={1500} eyes="wide" sweat armR={-70} />
-      <Char who="asuka" x={750} y={1500} s={0.82} mouth="smile" armL={80} />
-      <rect x={490} y={1215 + shake} width={110} height={75} rx={24} fill="#ffd2b0" stroke={INK} strokeWidth={9} />
-      <Sfx text="CRUNCH!" x={540} y={950} at={50} color={CYAN} />
-    </Stage>
-  );
-};
-
-const Draft: S = ({L}) => {
-  const f = useCurrentFrame();
-  if (f < 96) {
-    return (
-      <Stage>
-        <Hall />
-        <g transform={`translate(540 960) scale(${tw(f, 0, 96, 0.95, 1.05)}) translate(-540 -960)`}>
-          <Paper y={720} lines={['Dear Kenji,', 'I love your', 'stupid spiky hair.']} />
-        </g>
-      </Stage>
-    );
-  }
-  return (
-    <Stage>
-      <Hall />
-      <Char who="kenji" x={540} y={1640} s={tw(f, 96, 113, 1.1, 1.5)} mouth="smile" />
-      <Sfx text="SHINE!" x={760} y={620} at={101} color={CYAN} />
-    </Stage>
-  );
-};
-
-const Rehearsal: S = ({L}) => {
-  const f = useCurrentFrame();
-  const punch = 90;
-  const hit = f >= punch;
-  return (
-    <Stage>
-      <Hall />
-      <Char who="me" x={hit ? tw(f, punch, punch + 8, 370, 270) : 370} y={1500} rot={hit ? tw(f, punch, punch + 8, 0, -14) : 0} eyes={hit ? 'closed' : 'normal'} mouth={hit ? 'open' : 'flat'} armR={hit ? -10 : -75} />
-      <Char who="asuka" x={710} y={1500} s={0.82} blush={hit} eyes={hit ? 'closed' : 'normal'} mouth="open" armL={hit ? 110 : 75} armR={hit ? -10 : 70} />
-      <Bubble x={690} y={700} lines={['I like you!']} at={30} until={punch} />
-      <Sfx text="POW!" x={440} y={900} at={punch} dur={36} color={RED} />
-    </Stage>
-  );
-};
-
-const Slapstick: S = ({L}) => {
-  const f = useCurrentFrame();
-  if (f < 102) {
-    const span = 102 / 11;
-    const n = Math.min(10, Math.floor(f / span));
-    const p = (f % span) / span;
-    const flip = n % 2 === 1;
-    return (
-      <Stage>
-        <Hall scroll={n * 130} />
-        <Char who="me" x={flip ? 700 : 380} y={1500} eyes="wide" sweat armR={flip ? -10 : -100} armL={flip ? 100 : 10} />
-        <Char who="asuka" x={flip ? 470 : 610} y={tw(p, 0, 0.7, 1150, 1470)} s={0.75} rot={tw(p, 0, 0.7, 0, flip ? -55 : 55)} eyes="closed" mouth="open" />
-        <Badge text={`TRIP ${n + 1} / 11`} />
-      </Stage>
-    );
-  }
-  if (f < 192) {
-    return (
-      <Stage>
-        <Hall />
-        <Paper lines={['"...catches me', 'when I fall."']} />
-        <Char who="asuka" x={540} y={1550} s={0.8} blush mouth="smile" armR={-60} />
-      </Stage>
-    );
-  }
-  return (
-    <Stage>
-      <Bedroom />
-      <Paper y={480} lines={['"best fried rice', 'in the world"']} />
-      {Array.from({length: 14}).map((_, i) => (
-        <circle key={i} cx={650 + (seed(i) - 0.5) * 260} cy={1320 - ((f * 6 + seed(i + 5) * 500) % 500)} r={35 + seed(i + 2) * 55} fill="#777" opacity={0.55} />
-      ))}
-      <Char who="asuka" x={300} y={1550} s={0.8} mouth="smile" armR={-80} />
-      <path d="M500 1330 H820 Q660 1500 500 1330" fill="#333" stroke={INK} strokeWidth={10} />
-      {[560, 640, 720].map((x, i) => <path key={x} d={`M${x} 1330 q${20 + Math.sin(f / 3 + i) * 20} -110 60 0`} fill={i % 2 ? Y : RED} stroke={INK} strokeWidth={7} />)}
-    </Stage>
-  );
-};
-
-const Party: S = ({L}) => {
-  const f = useCurrentFrame();
-  const blink = f > 60 && f % 28 < 6;
-  return (
-    <Stage>
-      <rect width={1080} height={1920} fill="#2a1845" />
-      <path d="M430 0 H650 L900 1500 H180 Z" fill="#fff3b8" opacity={0.3} />
-      {Array.from({length: 14}).map((_, i) => <circle key={i} cx={i * 80 + 20} cy={520 + Math.sin(i) * 35} r={18} fill={[RED, Y, CYAN][(i + Math.floor(f / 12)) % 3]} />)}
-      <path d="M140 800 L30 1100 H90 L0 1400 H280 L190 1100 H250 Z" fill="#2faa6e" stroke={INK} strokeWidth={9} />
-      <rect y={1480} width={1080} height={440} fill="#6b3f2a" />
-      <Char who="kenji" x={570} y={1540} eyes={blink ? 'closed' : 'normal'} armL={-25} armR={25} />
-      <rect x={470} y={1250} width={200} height={140} fill="#fff6e8" stroke={INK} strokeWidth={9} />
-      <Char who="asuka" x={920} y={1540} s={0.62} blush={f >= 99} sweat eyes="wide" mouth="open" />
-      <Bubble x={560} y={720} lines={['Mate,', "I'm bald."]} at={99} until={L} />
-      <Sfx text="SCRATCH!" x={540} y={1700} at={99} color={CYAN} />
-    </Stage>
-  );
-};
-
-const Confession: S = ({L}) => {
-  const f = useCurrentFrame();
-  return (
-    <Stage>
-      <Street />
-      <Char who="me" x={230} y={1420} s={0.8} eyes={f > L * 0.5 ? 'wide' : 'normal'} blush={f > L * 0.6} />
-      <Char who="asuka" x={tw(f, L * 0.7, L, 830, 600)} y={1420} s={0.72} blush anger eyes="closed" mouth="open" walk={f > L * 0.7 ? f / 3 : undefined} />
-      <Bubble x={660} y={760} lines={['It was you,', 'you idiot!']} at={Math.round(L * 0.25)} until={L} />
-      <Snow />
-    </Stage>
-  );
-};
-
-const Truck: S = ({L}) => {
-  const f = useCurrentFrame();
-  const dive = tw(f, L * 0.55, L * 0.72);
-  const truckX = tw(f, L * 0.35, L * 0.85, 1300, -800);
-  const shake = f > L * 0.55 && f < L * 0.8 ? (seed(f) - 0.5) * 30 : 0;
-  return (
-    <Stage>
-      <g transform={`translate(${shake} 0)`}>
-        <Street />
-        <path d="M-60 1420 Q130 1180 420 1420 Z" fill="#fff" stroke={INK} strokeWidth={10} />
-        <Char who="asuka" x={tw(dive, 0, 1, 620, 190)} y={1500 - Math.sin(dive * Math.PI) * 260} s={0.7} rot={-80 * dive} eyes="wide" mouth="open" />
-        <Char who="me" x={tw(dive, 0, 1, 830, 350)} y={1500 - Math.sin(dive * Math.PI) * 200} s={0.82} rot={-60 * dive} eyes="wide" mouth="open" armL={100} />
-        <g transform={`translate(${truckX} 0)`}>
-          <path d="M0 1430 L-420 1300 V1560 Z" fill="#fff3b8" opacity={0.45} />
-          <rect y={1180} width={230} height={350} rx={30} fill={RED} stroke={INK} strokeWidth={10} />
-          <rect x={230} y={1090} width={470} height={440} fill="#c9ccdb" stroke={INK} strokeWidth={10} />
-          <rect x={30} y={1220} width={120} height={110} fill={CYAN} stroke={INK} strokeWidth={8} />
-          {[120, 560].map((x) => <circle key={x} cx={x} cy={1540} r={75} fill={INK} />)}
-        </g>
-      </g>
-      <Badge text="CATCH #41" />
-      <Sfx text="HONK!" x={760} y={900} at={Math.round(L * 0.45)} color={Y} />
-      <Sfx text="FWUMP!" x={360} y={1000} at={Math.round(L * 0.72)} dur={36} color={CYAN} />
-      <Snow />
-    </Stage>
-  );
-};
-
-const Snowbank: S = ({L}) => {
-  const f = useCurrentFrame();
-  const punch = 60;
-  const hit = f >= punch;
-  const laugh = hit ? 0 : Math.abs(Math.sin(f / 4)) * -18;
-  return (
-    <Stage>
-      <Street />
-      <Char who="me" x={840} y={1420} s={0.8} rot={-80} eyes={hit ? 'wide' : 'happy'} mouth="open" sweat={hit} />
-      <Char who="asuka" x={500} y={1350 + laugh} s={0.75} eyes={hit ? 'squint' : 'happy'} mouth="open" blush anger={hit} armR={hit ? -95 : -10} />
-      <path d="M40 1430 Q240 1240 480 1350 Q760 1220 1050 1440 Z" fill="#fff" stroke={INK} strokeWidth={10} />
-      <Sfx text="POW!" x={760} y={850} at={punch} dur={36} color={RED} />
-      <Snow />
-    </Stage>
-  );
-};
-
-const WindowGag: S = ({L}) => {
-  const f = useCurrentFrame();
-  const back = f >= 78;
-  const p = back ? tw(f, 78, 109) : tw(f, 0, 43);
-  return (
-    <Stage>
-      <Bedroom night={back} />
-      <Char who="me" x={240} y={1500} s={0.9} eyes={back ? 'wide' : 'happy'} mouth={back ? 'open' : 'smile'} sweat={back} />
-      <Char who="asuka" x={tw(p, 0, 1, 790, 640)} y={tw(p, 0, 1, 940, 1500)} s={tw(p, 0, 1, 0.45, 0.8)} mouth={back ? 'flat' : 'smile'} anger={back} sword={back} armR={back ? -140 : -10} />
-      <rect x={360} y={1400} width={380} height={45} fill="#7a5230" stroke={INK} strokeWidth={9} />
-      <path d="M460 1330 H640 Q550 1460 460 1330" fill="#fff" stroke={INK} strokeWidth={9} />
-      <ellipse cx={550} cy={1330} rx={90} ry={24} fill="#fff3b8" stroke={INK} strokeWidth={8} />
-      <Sfx text="CREAK..." x={400} y={800} at={78} dur={40} color={CYAN} />
-    </Stage>
-  );
-};
-
-const SCENES: S[] = [BreakIn, Threat, Deal, Draft, Rehearsal, Slapstick, Party, Confession, Truck, Snowbank, WindowGag];
 
 // ---------- end card ----------
 const EndCard: React.FC<MyShortProps> = ({handle}) => {
@@ -531,28 +356,17 @@ const EndCard: React.FC<MyShortProps> = ({handle}) => {
   );
 };
 
-export const MyShort: React.FC<MyShortProps> = ({handle}) => {
-  const frame = useCurrentFrame();
-  const sceneFrame = Math.max(0, frame - 12);
-  const delay = frame - sceneFrame;
-  return (
-    <AbsoluteFill style={{backgroundColor: INK, overflow: 'hidden'}}>
-      {SCENES.map((Scene, i) => {
-        const from = CUTS[i];
-        const L = CUTS[i + 1] - from;
-        return (
-          <Sequence key={i} from={from + delay} durationInFrames={L}>
-            <AbsoluteFill>
-              <Scene L={L} />
-            </AbsoluteFill>
-          </Sequence>
-        );
-      })}
-      <Captions />
-      <Sequence from={CUTS[SCENES.length]} durationInFrames={CARD_FRAMES}>
-        <EndCard handle={handle} />
-      </Sequence>
-      <Audio src={staticFile('male.mp3')} />
-    </AbsoluteFill>
-  );
-};
+export const MyShort: React.FC<MyShortProps> = ({handle}) => (
+  <AbsoluteFill style={{backgroundColor: INK, overflow: 'hidden'}}>
+    <Camera />
+    <Sfx />
+    <Captions />
+    <Sequence from={960} durationInFrames={60}>
+      <EndCard handle={handle} />
+    </Sequence>
+    <Audio src={staticFile('male.mp3')} />
+    <Sequence from={4} durationInFrames={18}>
+      <Audio src={staticFile('thud.mp3')} volume={0.45} />
+    </Sequence>
+  </AbsoluteFill>
+);
