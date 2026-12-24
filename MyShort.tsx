@@ -4,8 +4,8 @@ import {AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurre
 export type MyShortProps = {handle: string};
 
 // scene boundaries in frames; the last value is where the end card starts
-const CUTS = [0, 111, 276, 480, 654, 828, 1068, 1236, 1386, 1590, 1704, 1875];
-const CARD_FRAMES = 60;
+const CUTS = [0, 111, 276, 480, 654, 828, 1068, 1236, 1386, 1590, 1704, 1884];
+const CARD_FRAMES = 51;
 
 const INK = '#1b1530';
 const Y = '#ffe14d';
@@ -24,54 +24,54 @@ const seed = (i: number) => {
 // ---------- captions: word-for-word voiceover, absolute frames; *word* is highlighted ----------
 type Cap = [number, number, string, string];
 const CAPS: Cap[] = [
-  [0, 35, "At *two* *a.m.,* the smallest,", Y],
-  [35, 71, "*scariest* girl in school broke", Y],
-  [71, 111, "into my room with a wooden *sword.*", Y],
-  [111, 147, "*Asuka* once made our", CYAN],
-  [147, 180, "P.E. teacher *cry.*", CYAN],
-  [180, 207, "A *love* *letter* meant for my", PINK],
-  [207, 240, "best friend *Kenji* landed in my bag.", PINK],
-  [240, 276, "Read it, and you're *dead.*", RED],
-  [276, 337, "*Deal:* help her land Kenji", Y],
-  [337, 395, "by Friday's *seven* *p.m.*", Y],
-  [395, 480, "Christmas party, and I keep my *ribs.*", Y],
-  [480, 528, "Monday's *draft:* Dear Kenji,", CYAN],
-  [528, 585, "I love your stupid *spiky* *hair.*", CYAN],
-  [585, 654, "Problem: Kenji is *bald.*", CYAN],
-  [654, 700, "Tuesday's *rehearsal:* she grabs", PINK],
-  [700, 745, "my hands, yells I *like* *you,*", PINK],
-  [745, 828, "*punches* my arm, and turns bright *red.*", RED],
-  [828, 895, "Wednesday she trips *eleven* times.", Y],
-  [895, 935, "I *catch* all eleven.", Y],
-  [935, 975, "The letter gets suspiciously *specific:*", PINK],
-  [975, 1000, "catches me when I *fall,*", PINK],
-  [1000, 1068, "best *fried* *rice* in the world.", RED],
-  [1068, 1114, "Friday, Kenji reads it *aloud*", CYAN],
-  [1114, 1175, "to the whole hall, *blinks,* and goes...", CYAN],
-  [1175, 1236, "mate, I'm *bald.*", CYAN],
-  [1236, 1310, "Asuka bolts into the *snow.*", CYAN],
-  [1310, 1349, "Across the street she yells,", PINK],
-  [1349, 1386, "it was *you,* you *idiot.*", PINK],
-  [1386, 1437, "I shout back. She sprints over,", Y],
-  [1437, 1481, "trips a *forty-first* time,", Y],
-  [1481, 1516, "and I *shove* us both", Y],
-  [1516, 1555, "into a snowbank right as", Y],
-  [1555, 1590, "a *truck* roars past.", Y],
-  [1590, 1648, "She lands on top of me, *laughs...*", PINK],
-  [1648, 1704, "then *punches* me for pushing her.", PINK],
-  [1704, 1754, "Now she climbs through my *window*", PINK],
-  [1754, 1790, "for *dinner* every night.", PINK],
-  [1790, 1838, "Last night, she brought", RED],
-  [1838, 1875, "the *sword* again.", RED],
+  [0, 39, "At *two* *a.m.,* the smallest,", Y],
+  [39, 80, "*scariest* girl in school broke", Y],
+  [80, 126, "into my room with a wooden *sword.*", Y],
+  [126, 164, "*Asuka* once made our", CYAN],
+  [164, 198, "P.E. teacher *cry.*", CYAN],
+  [198, 238, "A *love* *letter* meant for my", PINK],
+  [238, 288, "best friend *Kenji* landed in my bag.", PINK],
+  [288, 360, "Read it, and you're *dead.*", RED],
+  [360, 406, "*Deal:* help her land Kenji", Y],
+  [406, 451, "by Friday's *seven* *p.m.*", Y],
+  [451, 516, "Christmas party, and I keep my *ribs.*", Y],
+  [516, 560, "Monday's *draft:* Dear Kenji,", CYAN],
+  [560, 612, "I love your stupid *spiky* *hair.*", CYAN],
+  [612, 672, "Problem: Kenji is *bald.*", CYAN],
+  [672, 718, "Tuesday's *rehearsal:* she grabs", PINK],
+  [718, 762, "my hands, yells I *like* *you,*", PINK],
+  [762, 846, "*punches* my arm, and turns bright *red.*", RED],
+  [846, 910, "Wednesday she trips *eleven* times.", Y],
+  [910, 948, "I *catch* all eleven.", Y],
+  [948, 1003, "The letter gets suspiciously *specific:*", PINK],
+  [1003, 1038, "catches me when I *fall,*", PINK],
+  [1038, 1116, "best *fried* *rice* in the world.", RED],
+  [1116, 1158, "Friday, Kenji reads it *aloud*", CYAN],
+  [1158, 1215, "to the whole hall, *blinks,* and goes...", CYAN],
+  [1215, 1275, "mate, I'm *bald.*", CYAN],
+  [1275, 1344, "Asuka bolts into the *snow.*", CYAN],
+  [1344, 1381, "Across the street she yells,", PINK],
+  [1381, 1416, "it was *you,* you *idiot.*", PINK],
+  [1416, 1468, "I shout back. She sprints over,", Y],
+  [1468, 1514, "trips a *forty-first* time,", Y],
+  [1514, 1550, "and I *shove* us both", Y],
+  [1550, 1590, "into a snowbank right as", Y],
+  [1590, 1626, "a *truck* roars past.", Y],
+  [1626, 1687, "She lands on top of me, *laughs...*", PINK],
+  [1687, 1746, "then *punches* me for pushing her.", PINK],
+  [1746, 1791, "Now she climbs through my *window*", PINK],
+  [1791, 1824, "for *dinner* every night.", PINK],
+  [1824, 1858, "Last night, she brought", RED],
+  [1858, 1884, "the *sword* again.", RED],
 ];
 
 const Captions: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const captionFrame = Math.min(frame + 36, 1874);
+  const captionFrame = frame;
   const f = captionFrame;
   const cap = CAPS.find(([from, to]) => f >= from && f < to);
-  if (!cap || frame >= 1875) return null;
+  if (!cap) return null;
   const [a, , text, color] = cap;
   return (
     <div style={{position: 'absolute', top: 190, left: 70, right: 70, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 8}}>
