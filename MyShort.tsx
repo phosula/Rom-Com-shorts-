@@ -3,6 +3,8 @@ import {AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurre
 
 export type MyShortProps = {handle: string};
 
+// scene boundaries in frames; the last value is where the end card starts
+const CUTS = [0, 111, 276, 480, 654, 828, 1068, 1236, 1386, 1590, 1704, 1875];
 const CARD_FRAMES = 60;
 
 const INK = '#1b1530';
@@ -19,27 +21,27 @@ const seed = (i: number) => {
   return x - Math.floor(x);
 };
 
-// ---------- captions: *word* is highlighted; times are fractions of a scene ----------
+// ---------- captions: *word* is highlighted; times are frames from the scene start ----------
 type Cap = [number, string, string];
 const CAPS: Cap[][] = [
-  [[0, "It's *2* *A.M.*", Y], [0.35, "and that's *ASUKA*.", RED], [0.65, 'Smallest girl in school. *Scariest* too.', PINK]],
-  [[0, 'Her love letter landed in *my* *bag*.', PINK], [0.4, 'She once made a teacher *cry*.', CYAN], [0.72, 'So I was *calm*.', Y]],
-  [[0, 'We made a *deal*.', CYAN], [0.35, 'I get her Kenji by *Friday*,', Y], [0.7, 'she stops using the *sword*.', RED]],
-  [[0, 'Monday. *Draft* *one*.', CYAN], [0.55, 'Kenji is *BALD*.', Y]],
-  [[0, 'Tuesday, we *rehearsed*.', CYAN], [0.55, 'Great delivery. *Ow*.', RED]],
-  [[0, 'Wednesday she tripped *11* *times*.', Y], [0.45, 'The letter *grew*.', PINK], [0.72, 'Then she *cooked*.', RED]],
-  [[0, 'Friday. Kenji read it *out* *loud*.', CYAN], [0.55, 'Hang on. Who *catches* her?', Y]],
-  [[0, 'She ran into the *snow*.', CYAN], [0.5, 'Oh. It was *me*.', PINK]],
-  [[0, 'I caught her *40* *times* that week.', Y], [0.45, 'Number *41*,', RED], [0.65, 'I *pushed*.', CYAN]],
-  [[0, 'We *survived*.', CYAN], [0.55, 'Briefly. *Ow*.', RED]],
-  [[0, 'Now she comes for *dinner* every night.', PINK], [0.55, 'Last night she brought the *SWORD*.', RED]],
+  [[0, "It's *2* *A.M.*", Y], [37, "and that's *ASUKA*.", RED], [72, 'Smallest girl in school. *Scariest* too.', PINK]],
+  [[0, 'She once made a teacher *cry*.', CYAN], [69, 'Her love letter landed in *my* *bag*.', PINK], [125, 'So I was *calm*.', Y]],
+  [[0, 'We made a *deal*.', CYAN], [70, 'I get her Kenji by *Friday*,', Y], [140, 'she stops using the *sword*.', RED]],
+  [[0, 'Monday. *Draft* *one*.', CYAN], [105, 'Kenji is *BALD*.', Y]],
+  [[0, 'Tuesday, we *rehearsed*.', CYAN], [91, 'Great delivery. *Ow*.', RED]],
+  [[0, 'Wednesday she tripped *11* *times*.', Y], [107, 'The letter *grew*.', PINK], [172, 'Then she *cooked*.', RED]],
+  [[0, 'Friday. Kenji read it *out* *loud*.', CYAN], [135, 'Hang on. Who *catches* her?', Y]],
+  [[0, 'She ran into the *snow*.', CYAN], [75, 'Oh. It was *me*.', PINK]],
+  [[0, 'I caught her *40* *times* that week.', Y], [92, 'Number *41*,', RED], [133, 'I *pushed*.', CYAN]],
+  [[0, 'We *survived*.', CYAN], [60, 'Briefly. *Ow*.', RED]],
+  [[0, 'Now she comes for *dinner* every night.', PINK], [86, 'Last night she brought the *SWORD*.', RED]],
 ];
 
-const Captions: React.FC<{caps: Cap[]; L: number}> = ({caps, L}) => {
+const Captions: React.FC<{caps: Cap[]}> = ({caps}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const [start, text, color] = [...caps].reverse().find(([p]) => f >= p * L) ?? caps[0];
-  const a = Math.round(start * L);
+  const [start, text, color] = [...caps].reverse().find(([p]) => f >= p) ?? caps[0];
+  const a = start;
   return (
     <div style={{position: 'absolute', top: 190, left: 70, right: 70, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 8}}>
       {text.split(' ').map((w, i) => {
@@ -261,7 +263,7 @@ const BreakIn: S = ({L}) => {
 
 const Threat: S = ({L}) => {
   const f = useCurrentFrame();
-  const flash = f >= L * 0.4 && f < L * 0.72;
+  const flash = f < 69;
   return (
     <Stage>
       <Bedroom night />
@@ -279,7 +281,7 @@ const Threat: S = ({L}) => {
           <rect x={440} y={1070} width={200} height={130} fill={PINK} stroke={INK} strokeWidth={9} />
           <path d="M440 1070 L540 1150 L640 1070" fill="none" stroke={INK} strokeWidth={9} />
           <Char who="asuka" x={790} y={1500} s={0.8} anger armR={-130} sword />
-          <Bubble x={650} y={720} lines={['Read it,', "and you're dead."]} at={Math.round(L * 0.72)} until={L} />
+          <Bubble x={650} y={720} lines={['Read it,', "and you're dead."]} at={69} until={L} />
         </g>
       )}
     </Stage>
@@ -305,11 +307,11 @@ const Deal: S = () => {
 
 const Draft: S = ({L}) => {
   const f = useCurrentFrame();
-  if (f < L * 0.55) {
+  if (f < 105) {
     return (
       <Stage>
         <Hall />
-        <g transform={`translate(540 960) scale(${tw(f, 0, L * 0.55, 0.95, 1.05)}) translate(-540 -960)`}>
+        <g transform={`translate(540 960) scale(${tw(f, 0, 105, 0.95, 1.05)}) translate(-540 -960)`}>
           <Paper y={720} lines={['Dear Kenji,', 'I love your', 'stupid spiky hair.']} />
         </g>
       </Stage>
@@ -318,22 +320,22 @@ const Draft: S = ({L}) => {
   return (
     <Stage>
       <Hall />
-      <Char who="kenji" x={540} y={1640} s={tw(f, L * 0.55, L * 0.65, 1.1, 1.5)} mouth="smile" />
-      <Sfx text="SHINE!" x={760} y={620} at={Math.round(L * 0.6)} color={CYAN} />
+      <Char who="kenji" x={540} y={1640} s={tw(f, 105, 122, 1.1, 1.5)} mouth="smile" />
+      <Sfx text="SHINE!" x={760} y={620} at={110} color={CYAN} />
     </Stage>
   );
 };
 
 const Rehearsal: S = ({L}) => {
   const f = useCurrentFrame();
-  const punch = Math.round(L * 0.55);
+  const punch = 91;
   const hit = f >= punch;
   return (
     <Stage>
       <Hall />
       <Char who="me" x={hit ? tw(f, punch, punch + 8, 370, 270) : 370} y={1500} rot={hit ? tw(f, punch, punch + 8, 0, -14) : 0} eyes={hit ? 'closed' : 'normal'} mouth={hit ? 'open' : 'flat'} armR={hit ? -10 : -75} />
       <Char who="asuka" x={710} y={1500} s={0.82} blush={hit} eyes={hit ? 'closed' : 'normal'} mouth="open" armL={hit ? 110 : 75} armR={hit ? -10 : 70} />
-      <Bubble x={690} y={700} lines={['I like you!']} at={Math.round(L * 0.2)} until={punch} />
+      <Bubble x={690} y={700} lines={['I like you!']} at={30} until={punch} />
       <Sfx text="POW!" x={440} y={900} at={punch} dur={36} color={RED} />
     </Stage>
   );
@@ -341,8 +343,8 @@ const Rehearsal: S = ({L}) => {
 
 const Slapstick: S = ({L}) => {
   const f = useCurrentFrame();
-  if (f < L * 0.45) {
-    const span = (L * 0.45) / 11;
+  if (f < 107) {
+    const span = 107 / 11;
     const n = Math.min(10, Math.floor(f / span));
     const p = (f % span) / span;
     const flip = n % 2 === 1;
@@ -355,7 +357,7 @@ const Slapstick: S = ({L}) => {
       </Stage>
     );
   }
-  if (f < L * 0.72) {
+  if (f < 172) {
     return (
       <Stage>
         <Hall />
@@ -380,7 +382,7 @@ const Slapstick: S = ({L}) => {
 
 const Party: S = ({L}) => {
   const f = useCurrentFrame();
-  const blink = f > L * 0.4 && f % 28 < 6;
+  const blink = f > 60 && f % 28 < 6;
   return (
     <Stage>
       <rect width={1080} height={1920} fill="#2a1845" />
@@ -390,9 +392,9 @@ const Party: S = ({L}) => {
       <rect y={1480} width={1080} height={440} fill="#6b3f2a" />
       <Char who="kenji" x={570} y={1540} eyes={blink ? 'closed' : 'normal'} armL={-25} armR={25} />
       <rect x={470} y={1250} width={200} height={140} fill="#fff6e8" stroke={INK} strokeWidth={9} />
-      <Char who="asuka" x={920} y={1540} s={0.62} blush={f > L * 0.55} sweat eyes="wide" mouth="open" />
-      <Bubble x={560} y={720} lines={['Mate,', "I'm bald."]} at={Math.round(L * 0.55)} until={L} />
-      <Sfx text="SCRATCH!" x={540} y={1700} at={Math.round(L * 0.55)} color={CYAN} />
+      <Char who="asuka" x={920} y={1540} s={0.62} blush={f >= 107} sweat eyes="wide" mouth="open" />
+      <Bubble x={560} y={720} lines={['Mate,', "I'm bald."]} at={107} until={L} />
+      <Sfx text="SCRATCH!" x={540} y={1700} at={107} color={CYAN} />
     </Stage>
   );
 };
@@ -440,7 +442,7 @@ const Truck: S = ({L}) => {
 
 const Snowbank: S = ({L}) => {
   const f = useCurrentFrame();
-  const punch = Math.round(L * 0.55);
+  const punch = 60;
   const hit = f >= punch;
   const laugh = hit ? 0 : Math.abs(Math.sin(f / 4)) * -18;
   return (
@@ -457,8 +459,8 @@ const Snowbank: S = ({L}) => {
 
 const WindowGag: S = ({L}) => {
   const f = useCurrentFrame();
-  const back = f >= L * 0.55;
-  const p = back ? tw(f, L * 0.55, L * 0.75) : tw(f, 0, L * 0.25);
+  const back = f >= 86;
+  const p = back ? tw(f, 86, 117) : tw(f, 0, 43);
   return (
     <Stage>
       <Bedroom night={back} />
@@ -467,7 +469,7 @@ const WindowGag: S = ({L}) => {
       <rect x={360} y={1400} width={380} height={45} fill="#7a5230" stroke={INK} strokeWidth={9} />
       <path d="M460 1330 H640 Q550 1460 460 1330" fill="#fff" stroke={INK} strokeWidth={9} />
       <ellipse cx={550} cy={1330} rx={90} ry={24} fill="#fff3b8" stroke={INK} strokeWidth={8} />
-      <Sfx text="CREAK..." x={400} y={800} at={Math.round(L * 0.55)} dur={40} color={CYAN} />
+      <Sfx text="CREAK..." x={400} y={800} at={86} dur={40} color={CYAN} />
     </Stage>
   );
 };
@@ -499,23 +501,21 @@ const EndCard: React.FC<MyShortProps> = ({handle}) => {
 };
 
 export const MyShort: React.FC<MyShortProps> = ({handle}) => {
-  const {durationInFrames} = useVideoConfig();
-  const story = durationInFrames - CARD_FRAMES;
   return (
     <AbsoluteFill style={{backgroundColor: INK, overflow: 'hidden'}}>
       {SCENES.map((Scene, i) => {
-        const from = Math.round((i * story) / SCENES.length);
-        const L = Math.round(((i + 1) * story) / SCENES.length) - from;
+        const from = CUTS[i];
+        const L = CUTS[i + 1] - from;
         return (
           <Sequence key={i} from={from} durationInFrames={L}>
             <AbsoluteFill>
               <Scene L={L} />
-              <Captions caps={CAPS[i]} L={L} />
+              <Captions caps={CAPS[i]} />
             </AbsoluteFill>
           </Sequence>
         );
       })}
-      <Sequence from={story} durationInFrames={CARD_FRAMES}>
+      <Sequence from={CUTS[SCENES.length]} durationInFrames={CARD_FRAMES}>
         <EndCard handle={handle} />
       </Sequence>
       <Audio src={staticFile('male.mp3')} />
