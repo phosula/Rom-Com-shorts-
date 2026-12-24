@@ -21,27 +21,56 @@ const seed = (i: number) => {
   return x - Math.floor(x);
 };
 
-// ---------- captions: *word* is highlighted; times are frames from the scene start ----------
-type Cap = [number, string, string];
-const CAPS: Cap[][] = [
-  [[0, "It's *2* *A.M.*", Y], [37, "and that's *ASUKA*.", RED], [72, 'Smallest girl in school. *Scariest* too.', PINK]],
-  [[0, 'She once made a teacher *cry*.', CYAN], [69, 'Her love letter landed in *my* *bag*.', PINK], [125, 'So I was *calm*.', Y]],
-  [[0, 'We made a *deal*.', CYAN], [70, 'I get her Kenji by *Friday*,', Y], [140, 'she stops using the *sword*.', RED]],
-  [[0, 'Monday. *Draft* *one*.', CYAN], [105, 'Kenji is *BALD*.', Y]],
-  [[0, 'Tuesday, we *rehearsed*.', CYAN], [91, 'Great delivery. *Ow*.', RED]],
-  [[0, 'Wednesday she tripped *11* *times*.', Y], [107, 'The letter *grew*.', PINK], [172, 'Then she *cooked*.', RED]],
-  [[0, 'Friday. Kenji read it *out* *loud*.', CYAN], [135, 'Hang on. Who *catches* her?', Y]],
-  [[0, 'She ran into the *snow*.', CYAN], [75, 'Oh. It was *me*.', PINK]],
-  [[0, 'I caught her *40* *times* that week.', Y], [92, 'Number *41*,', RED], [133, 'I *pushed*.', CYAN]],
-  [[0, 'We *survived*.', CYAN], [60, 'Briefly. *Ow*.', RED]],
-  [[0, 'Now she comes for *dinner* every night.', PINK], [86, 'Last night she brought the *SWORD*.', RED]],
+// ---------- captions: word-for-word voiceover, absolute frames; *word* is highlighted ----------
+type Cap = [number, number, string, string];
+const CAPS: Cap[] = [
+  [0, 35, "At *two* *a.m.,* the smallest,", Y],
+  [35, 71, "*scariest* girl in school broke", Y],
+  [71, 111, "into my room with a wooden *sword.*", Y],
+  [111, 147, "*Asuka* once made our", CYAN],
+  [147, 180, "P.E. teacher *cry.*", CYAN],
+  [180, 207, "A *love* *letter* meant for my", PINK],
+  [207, 240, "best friend *Kenji* landed in my bag.", PINK],
+  [240, 276, "Read it, and you're *dead.*", RED],
+  [276, 337, "*Deal:* help her land Kenji", Y],
+  [337, 395, "by Friday's *seven* *p.m.*", Y],
+  [395, 480, "Christmas party, and I keep my *ribs.*", Y],
+  [480, 528, "Monday's *draft:* Dear Kenji,", CYAN],
+  [528, 585, "I love your stupid *spiky* *hair.*", CYAN],
+  [585, 654, "Problem: Kenji is *bald.*", CYAN],
+  [654, 700, "Tuesday's *rehearsal:* she grabs", PINK],
+  [700, 745, "my hands, yells I *like* *you,*", PINK],
+  [745, 828, "*punches* my arm, and turns bright *red.*", RED],
+  [828, 895, "Wednesday she trips *eleven* times.", Y],
+  [895, 935, "I *catch* all eleven.", Y],
+  [935, 975, "The letter gets suspiciously *specific:*", PINK],
+  [975, 1000, "catches me when I *fall,*", PINK],
+  [1000, 1068, "best *fried* *rice* in the world.", RED],
+  [1068, 1114, "Friday, Kenji reads it *aloud*", CYAN],
+  [1114, 1175, "to the whole hall, *blinks,* and goes...", CYAN],
+  [1175, 1236, "mate, I'm *bald.*", CYAN],
+  [1236, 1310, "Asuka bolts into the *snow.*", CYAN],
+  [1310, 1349, "Across the street she yells,", PINK],
+  [1349, 1386, "it was *you,* you *idiot.*", PINK],
+  [1386, 1437, "I shout back. She sprints over,", Y],
+  [1437, 1481, "trips a *forty-first* time,", Y],
+  [1481, 1516, "and I *shove* us both", Y],
+  [1516, 1555, "into a snowbank right as", Y],
+  [1555, 1590, "a *truck* roars past.", Y],
+  [1590, 1648, "She lands on top of me, *laughs...*", PINK],
+  [1648, 1704, "then *punches* me for pushing her.", PINK],
+  [1704, 1754, "Now she climbs through my *window*", PINK],
+  [1754, 1790, "for *dinner* every night.", PINK],
+  [1790, 1838, "Last night, she brought", RED],
+  [1838, 1875, "the *sword* again.", RED],
 ];
 
-const Captions: React.FC<{caps: Cap[]}> = ({caps}) => {
+const Captions: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const [start, text, color] = [...caps].reverse().find(([p]) => f >= p) ?? caps[0];
-  const a = start;
+  const cap = CAPS.find(([from, to]) => f >= from && f < to);
+  if (!cap) return null;
+  const [a, , text, color] = cap;
   return (
     <div style={{position: 'absolute', top: 190, left: 70, right: 70, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 8}}>
       {text.split(' ').map((w, i) => {
@@ -510,11 +539,11 @@ export const MyShort: React.FC<MyShortProps> = ({handle}) => {
           <Sequence key={i} from={from} durationInFrames={L}>
             <AbsoluteFill>
               <Scene L={L} />
-              <Captions caps={CAPS[i]} />
             </AbsoluteFill>
           </Sequence>
         );
       })}
+      <Captions />
       <Sequence from={CUTS[SCENES.length]} durationInFrames={CARD_FRAMES}>
         <EndCard handle={handle} />
       </Sequence>
