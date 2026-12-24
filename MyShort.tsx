@@ -66,10 +66,12 @@ const CAPS: Cap[] = [
 ];
 
 const Captions: React.FC = () => {
-  const f = useCurrentFrame();
+  const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const captionFrame = Math.min(frame + 36, 1874);
+  const f = captionFrame;
   const cap = CAPS.find(([from, to]) => f >= from && f < to);
-  if (!cap) return null;
+  if (!cap || frame >= 1875) return null;
   const [a, , text, color] = cap;
   return (
     <div style={{position: 'absolute', top: 190, left: 70, right: 70, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 8}}>
