@@ -94,32 +94,52 @@ const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', 
   );
 };
 
-// ---------- script: "|" separates caption chunks, *word* is the colored keyword ----------
-// [start, end, chunks] per scene; chunks are spaced evenly inside their scene
-const SCRIPT: [number, number, string][] = [
-  [0, 150, "Sam's been my|best *friend* since|we were *six.*|Beats me at|arm *wrestling,*|*out-burps* me,|destroys me at *games,*|throws me in *pools.*|Then *today* happened."],
-  [150, 290, "Did you|lose a *bet?*|That was|the *chair.*"],
-  [290, 430, "At lunch she|gave me a *box*|with a *ketchup* heart,|so I asked|who she was|trying to *poison.*"],
-  [430, 570, "After school she|wanted me to|carry her *bag.*|You can lift|me with *one* arm."],
-  [570, 690, "I'm a *girl,*|you *idiot!*|She's liked you|for *ten* years."],
-  [690, 840, "I *know.*|Since *when?*|Why do you think|I let you *win*|every arm *wrestle?*|You did *NOT*|let me win."],
-  [840, 960, "I let her win|about *four* of them.|*Ten* years as|one of the *guys.*|Rematch is *Friday.*|I'm going to *lose.*"],
+// ---------- scene ranges used by the camera ----------
+const SCRIPT: [number, number][] = [[0, 150], [150, 290], [290, 430], [430, 570], [570, 690], [690, 840], [840, 960]];
+
+// ---------- captions: *word* is the highlighted keyword ----------
+const CAPTIONS: string[] = [
+  "My best *friend*", "has *beaten* me", "at arm *wrestling*", "since *first* grade.",
+  "*Today* she walked", "into *class*", "in a *pink* dress.",
+  "The whole *room*", "went dead *silent.*", "I *panicked*", "and asked if", "she lost a *bet.*", "She *kicked* my chair.",
+  "At *lunch* she", "handed me a *bento*", "with a *ketchup*", "*heart* on top.", "I asked *who*", "she was *trying*", "to *poison.*",
+  "*After* school", "she told me", "to carry her *bag.*", "I *reminded* her", "she once *threw* me", "in a *pool* for fun.",
+  "She *turned*", "bright *red*", "and *yelled,*", "I'm a *girl,*", "you *idiot.*",
+  "I *smiled* and said,", "*why* do you think", "I let you *win*", "every arm *wrestle?*",
+  "She *punched* my arm", "like *always...*", "then grabbed my *hand*", "like *never.*",
 ];
 const HOT = ['#4ADE80', '#FB7185', '#FACC15'];
-const CHUNKS = SCRIPT.flatMap(([a, b, text]) => {
-  const parts = text.split('|');
-  return parts.map((t, i) => ({t, from: Math.round(a + ((b - a) * i) / parts.length), to: Math.round(a + ((b - a) * (i + 1)) / parts.length)}));
-});
+const END_CARD_FRAMES = 60;
+
+// screen time follows length: one unit per character, plus a pause for punctuation
+const weight = (chunk: string) => {
+  const t = chunk.replace(/\*/g, '');
+  const pause = t.endsWith('...') ? 8 : /[.?]$/.test(t) ? 6 : t.endsWith(',') ? 3 : 0;
+  return t.length + pause;
+};
+const TOTAL_WEIGHT = CAPTIONS.reduce((sum, c) => sum + weight(c), 0);
 
 const Captions: React.FC = () => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const n = CHUNKS.findIndex((c) => f >= c.from && f < c.to);
-  if (n < 0) return null;
-  const s = spring({frame: f - CHUNKS[n].from, fps, config: {damping: 13, stiffness: 220, overshootClamping: true}});
+  const frame = useCurrentFrame();
+  const {fps, durationInFrames} = useVideoConfig();
+  const VOICE_END_FRAME = durationInFrames - END_CARD_FRAMES;
+  if (frame >= VOICE_END_FRAME) return null;
+  const captionFrame = Math.max(0, frame - 8);
+
+  let used = 0;
+  let n = 0;
+  let from = 0;
+  for (; n < CAPTIONS.length; n++) {
+    from = Math.round((used / TOTAL_WEIGHT) * VOICE_END_FRAME);
+    used += weight(CAPTIONS[n]);
+    if (captionFrame < Math.round((used / TOTAL_WEIGHT) * VOICE_END_FRAME)) break;
+  }
+  if (n === CAPTIONS.length) return null;
+
+  const s = spring({frame: captionFrame - from, fps, config: {damping: 13, stiffness: 220, overshootClamping: true}});
   return (
-    <div style={{position: 'absolute', top: '54%', left: 60, right: 60, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 22, rowGap: 6, transform: `scale(${0.75 + 0.25 * s})`}}>
-      {CHUNKS[n].t.split(' ').map((w, i) => (
+    <div style={{position: 'absolute', top: '54%', left: 60, right: 60, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 22, rowGap: 6, transform: `scale(${0.75 + 0.25 * s})`, textTransform: 'uppercase'}}>
+      {CAPTIONS[n].split(' ').map((w, i) => (
         <span key={i} style={{fontFamily: FONT, fontWeight: 900, fontSize: 82, lineHeight: 1.15, color: w.includes('*') ? HOT[n % 3] : '#fff', WebkitTextStroke: '18px #000', paintOrder: 'stroke fill'}}>
           {w.replace(/\*/g, '')}
         </span>
