@@ -94,9 +94,6 @@ const Char: React.FC<CharProps> = ({x, y, s = 1, rot = 0, who, eyes = 'normal', 
   );
 };
 
-// ---------- scene ranges used by the camera ----------
-const SCRIPT: [number, number][] = [[0, 150], [150, 290], [290, 430], [430, 570], [570, 690], [690, 840], [840, 960]];
-
 // ---------- captions: *word* is the highlighted keyword ----------
 const CAPTIONS: string[] = [
   "My best *friend*", "has *beaten* me", "at arm *wrestling*", "since *first* grade.",
@@ -118,23 +115,38 @@ const weight = (chunk: string) => {
   return t.length + pause;
 };
 const TOTAL_WEIGHT = CAPTIONS.reduce((sum, c) => sum + weight(c), 0);
+const DELAY = 16; // shared by captions and scenes
+const HOLD = 6; // the previous scene lingers this long on scenes 2-7
+
+const timeline = (voiceEnd: number) => {
+  let used = 0;
+  return CAPTIONS.map((text) => {
+    const from = Math.round((used / TOTAL_WEIGHT) * voiceEnd);
+    used += weight(text);
+    return {text, from, to: Math.round((used / TOTAL_WEIGHT) * voiceEnd)};
+  });
+};
+
+// opening caption chunk of scenes 2-7
+const OPENERS = ['The whole room', 'At lunch she', 'After school', 'She turned', 'I smiled and said,', 'She punched my arm'];
+const sceneRanges = (voiceEnd: number): [number, number][] => {
+  const chunks = timeline(voiceEnd);
+  const startOf = (line: string) => chunks.find((c) => c.text.replace(/\*/g, '') === line)!.from;
+  const starts = [0, ...OPENERS.map((line) => startOf(line) + HOLD)];
+  return starts.map((start, i) => [start, starts[i + 1] ?? voiceEnd]);
+};
 
 const Captions: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps, durationInFrames} = useVideoConfig();
   const VOICE_END_FRAME = durationInFrames - END_CARD_FRAMES;
   if (frame >= VOICE_END_FRAME) return null;
-  const captionFrame = Math.max(0, frame - 8);
+  const captionFrame = Math.max(0, frame - DELAY); // frame - 16
 
-  let used = 0;
-  let n = 0;
-  let from = 0;
-  for (; n < CAPTIONS.length; n++) {
-    from = Math.round((used / TOTAL_WEIGHT) * VOICE_END_FRAME);
-    used += weight(CAPTIONS[n]);
-    if (captionFrame < Math.round((used / TOTAL_WEIGHT) * VOICE_END_FRAME)) break;
-  }
-  if (n === CAPTIONS.length) return null;
+  const chunks = timeline(VOICE_END_FRAME);
+  const n = chunks.findIndex((c) => captionFrame >= c.from && captionFrame < c.to);
+  if (n < 0) return null;
+  const {from} = chunks[n];
 
   const s = spring({frame: captionFrame - from, fps, config: {damping: 13, stiffness: 220, overshootClamping: true}});
   return (
@@ -185,10 +197,10 @@ type Shot = {art: React.ReactNode; left: Pt; right: Pt; prop: Pt};
 const face = (x: number, s = 1): Pt => [x, FEET - 505 * s];
 
 // ---------- scenes: t is frames since the scene began ----------
-const scenes: ((t: number) => Shot)[] = [
-  (t) =>
+const scenes: ((t: number, raw: number) => Shot)[] = [
+  (t, raw) =>
     t < 95
-      ? {art: <g><Classroom /><Wrestle drop={tw(t, 2, 8, 0, 1)} /></g>, left: face(320), right: face(760), prop: [620, 970]}
+      ? {art: <g><Classroom /><Wrestle drop={tw(raw, 2, 8, 0, 1)} /></g>, left: face(320), right: face(760), prop: [620, 970]}
       : {
           art: (
             <g>
@@ -308,15 +320,18 @@ const scenes: ((t: number) => Shot)[] = [
 
 // ---------- camera: wide -> left face -> right face -> prop, a cut every 35-45 frames ----------
 const Camera: React.FC = () => {
-  const f = useCurrentFrame();
-  const i = SCRIPT.findIndex(([a, b]) => f >= a && f < b);
-  if (i < 0) return null;
-  const [a, b] = SCRIPT[i];
-  const t = f - a;
+  const frame = useCurrentFrame();
+  const voiceEnd = useVideoConfig().durationInFrames - END_CARD_FRAMES;
+  const sceneFrame = Math.max(0, frame - DELAY); // frame - 16
+  const ranges = sceneRanges(voiceEnd);
+  const i = ranges.findIndex(([a, b]) => sceneFrame >= a && sceneFrame < b);
+  if (frame >= voiceEnd || i < 0) return null;
+  const [a, b] = ranges[i];
+  const t = sceneFrame - a;
   const len = (b - a) / Math.max(1, Math.round((b - a) / 39));
   const shot = Math.floor(t / len);
   const p = (t - shot * len) / len;
-  const sc = scenes[i](t);
+  const sc = scenes[i](t, frame);
   const kind = shot % 4;
   const [fx, fy] = kind === 1 ? sc.left : kind === 2 ? sc.right : kind === 3 ? sc.prop : [540, 960];
   const z = [1, 1.9, 1.9, 2.3][kind] * (1 + 0.08 * p);
@@ -332,17 +347,24 @@ const Stage: React.FC<{children: React.ReactNode}> = ({children}) => (
   <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{position: 'absolute'}}>{children}</svg>
 );
 
-const SFX: [number, string, string][] = [
-  [4, 'POW!', '#FB7185'],
-  [95, 'SPARKLE!', '#FACC15'],
-  [220, 'THWACK!', '#FB7185'],
-  [535, 'SPLASH!', '#4ADE80'],
-  [850, 'POW!', '#FB7185'],
+// [scene index, frames into that scene, word, color]
+const SFX: [number, number, string, string][] = [
+  [1, 70, 'THWACK!', '#FB7185'],
+  [0, 95, 'SPARKLE!', '#FACC15'],
+  [3, 105, 'SPLASH!', '#4ADE80'],
+  [6, 10, 'POW!', '#FB7185'],
 ];
 
 const Sfx: React.FC = () => {
   const f = useCurrentFrame();
-  const hit = SFX.find(([at]) => f >= at && f < at + 24);
+  const voiceEnd = useVideoConfig().durationInFrames - END_CARD_FRAMES;
+  if (f >= voiceEnd) return null;
+  const ranges = sceneRanges(voiceEnd);
+  const words: [number, string, string][] = [
+    [4, 'POW!', '#FB7185'], // with thud.mp3
+    ...SFX.map(([i, offset, word, tint]): [number, string, string] => [ranges[i][0] + offset + DELAY, word, tint]),
+  ];
+  const hit = words.find(([at]) => f >= at && f < at + 24);
   if (!hit) return null;
   const [, text, color] = hit;
   return (
@@ -381,7 +403,7 @@ export const MyShort: React.FC<MyShortProps> = ({handle}) => (
     <Camera />
     <Sfx />
     <Captions />
-    <Sequence from={960} durationInFrames={60}>
+    <Sequence from={useVideoConfig().durationInFrames - END_CARD_FRAMES} durationInFrames={END_CARD_FRAMES}>
       <EndCard handle={handle} />
     </Sequence>
     <Audio src={staticFile('male.mp3')} />
